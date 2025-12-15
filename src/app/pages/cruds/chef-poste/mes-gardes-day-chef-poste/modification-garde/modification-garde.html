@@ -1,0 +1,54 @@
+<div class="p-6 space-y-6 text-greyExtraLight">
+	<section class="card-section">
+		<div class="flex items-center justify-between">
+			<div>
+				<p class="text-xs uppercase tracking-[0.3em] text-primary">Modification de la garde</p>
+				<h1 class="text-2xl font-semibold text-white">Modifier la garde</h1>
+			</div>
+			<div>
+				<a routerLink="/chef-poste" class="ghost-btn">Retour</a>
+			</div>
+		</div>
+
+		<div *ngIf="garde; else loading" class="mt-4 space-y-4">
+			<div class="bg-navy p-4 rounded-lg border border-white/10">
+				<p class="text-sm text-greyLight/70">Matricule: {{ garde.matricule }}</p>
+				<p class="text-lg font-semibold text-white">{{ garde.prenom }} {{ garde.nom }} — {{ garde.grade }}</p>
+				<p class="text-sm text-greyLight/70">Fonction: {{ garde.fonctionJour }}</p>
+				<p class="text-sm text-greyLight/70">Heure prévue: {{ garde.heurePrevue }}</p>
+				<p class="text-sm text-greyLight/70">Statut: {{ garde.statut }}</p>
+			</div>
+
+			<div class="space-y-2">
+				<label class="text-xs text-greyLight/70">Réaffecter à</label>
+				<select class="input" [(ngModel)]="selectedRemplacant">
+					<option [ngValue]="null">-- Choisir un militaire --</option>
+					<option *ngFor="let agent of agents" [ngValue]="agent.id">{{ agent.prenom }} {{ agent.nom }} — {{ agent.grade }}</option>
+				</select>
+				<div class="flex justify-end">
+					<button class="primary-btn" (click)="reaffecter()">Enregistrer la réaffectation</button>
+				</div>
+			</div>
+
+			<div class="space-y-2">
+				<h3 class="text-lg font-semibold text-white">Historique des modifications</h3>
+				<div *ngIf="historique?.length; else noHistory">
+					<div *ngFor="let h of historique" class="timeline-item">
+						<div class="flex items-center justify-between">
+							<p class="text-sm font-semibold text-white">{{ h.action }}</p>
+							<span class="text-xs text-greyLight/60">{{ h.date | date:'short' }}</span>
+						</div>
+						<p class="text-xs text-greyLight/70">{{ h.details }}</p>
+					</div>
+				</div>
+				<ng-template #noHistory>
+					<p class="text-xs text-greyLight/70">Aucun historique disponible.</p>
+				</ng-template>
+			</div>
+		</div>
+
+		<ng-template #loading>
+			<p class="text-sm text-greyLight/70">Chargement de la garde…</p>
+		</ng-template>
+	</section>
+</div>

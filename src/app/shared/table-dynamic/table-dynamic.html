@@ -1,0 +1,271 @@
+<div class="w-full py-4">
+  <!-- Toast -->
+  <div *ngIf="toastMessage()" class="fixed top-4 right-4 z-50">
+    <div
+      class="px-4 py-2 rounded-lg shadow-lg text-white"
+      [ngClass]="toastType() === 'error' ? 'bg-danger' : 'bg-success'"
+    >
+      {{ toastMessage() }}
+    </div>
+  </div>
+
+  <!-- Barre d’actions -->
+  <div class="flex flex-col gap-3 mb-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h3 class="text-base font-semibold text-greyExtraLight">Liste</h3>
+      <p class="text-xs text-greyLight/80">Recherche, pagination et actions rapides</p>
+    </div>
+
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+      <div class="relative">
+        <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-greyLight/70">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z" />
+          </svg>
+        </span>
+        <input
+          type="text"
+          placeholder="Rechercher..."
+          class="w-full sm:w-72 pl-9 pr-3 py-2 rounded-md bg-navy text-greyExtraLight placeholder-greyLight/70 border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary"
+          (input)="onSearch($any($event.target).value)"
+        />
+      </div>
+
+      <div class="flex items-center space-x-2">
+        <span class="text-xs text-greyLight">Lignes / page</span>
+        <div class="relative inline-block">
+          <select
+            class="appearance-none pl-3 pr-7 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-xs"
+            [value]="pageSize"
+            (change)="setPageSize(+$any($event.target).value)"
+          >
+            <option [value]="5">5</option>
+            <option [value]="10">10</option>
+          </select>
+          <span class="pointer-events-none absolute inset-y-0 right-2 flex items-center text-greyLight/80">
+            <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 10.94l3.71-3.71a.75.75 0 1 1 1.06 1.06l-4.24 4.25a.75.75 0 0 1-1.06 0L5.21 8.29a.75.75 0 0 1 .02-1.08Z" clip-rule="evenodd" />
+            </svg>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="overflow-x-auto rounded-lg border border-primaryDark/40 bg-navy">
+    <table class="min-w-full divide-y divide-primaryDark/40">
+      <thead class="bg-navyLight/80">
+        <tr>
+          <th *ngFor="let col of displayedColumns()" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-greyExtraLight">
+            {{ col | titlecase }}
+          </th>
+          <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-greyExtraLight">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-primaryDark/20">
+        <tr *ngFor="let row of paged(); let i = index" [ngClass]="i % 2 === 0 ? 'bg-navy' : 'bg-navyLight/40'" class="hover:bg-navyLight/70 transition-colors">
+          <td *ngFor="let col of displayedColumns()" class="px-4 py-3 text-sm text-greyExtraLight">
+            <ng-container [ngSwitch]="col">
+              <!-- Statut coloré (pour militaires) -->
+              <span
+                *ngSwitchCase="'statut'"
+                class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium"
+                [ngClass]="{
+                  'bg-danger/20 text-danger border border-danger/40':
+                    (row?.[col] || '').toLowerCase() === 'absent',
+                  'bg-success/20 text-success border border-success/40':
+                    ['en poste', 'présent', 'present'].includes((row?.[col] || '').toLowerCase()),
+                  'bg-warning/20 text-warning border border-warning/40':
+                    ['en route', 'en chemin'].includes((row?.[col] || '').toLowerCase()),
+                  'bg-navy/20 text-greyLight border border-navyLight/40':
+                    ['relève effectuée', 'fin de garde'].includes((row?.[col] || '').toLowerCase()),
+                  'bg-grey/20 text-greyExtraLight border border-grey/40':
+                    !(row?.[col])
+                }"
+              >
+                {{ row?.[col] || 'Inconnu' }}
+              </span>
+
+              <!-- Statut du compte (pour chefs de poste) -->
+              <span
+                *ngSwitchCase="'statutCompte'"
+                class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium"
+                [ngClass]="{
+                  'bg-success/20 text-success border border-success/40':
+                    (row?.[col] || '').toLowerCase() === 'actif',
+                  'bg-danger/20 text-danger border border-danger/40':
+                    (row?.[col] || '').toLowerCase() === 'désactivé',
+                  'bg-warning/20 text-warning border border-warning/40':
+                    (row?.[col] || '').toLowerCase() === 'en attente',
+                  'bg-grey/20 text-greyExtraLight border border-grey/40':
+                    !(row?.[col])
+                }"
+              >
+                {{ row?.[col] || 'Inconnu' }}
+              </span>
+
+              <!-- Date d'affectation formatée -->
+              <span *ngSwitchCase="'dateAffectation'">
+                {{ row?.[col] ? (row[col] | date:'dd/MM/yyyy') : '-' }}
+              </span>
+
+              <!-- Date de garde formatée -->
+              <span *ngSwitchCase="'dateGarde'">
+                {{ row?.[col] ? (row[col] | date:'dd/MM/yyyy') : '-' }}
+              </span>
+
+              <!-- Statut du compte (pour militaires) -->
+              <!-- <span
+                *ngSwitchCase="'statutCompte'"
+                class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium"
+                [ngClass]="{
+                  'bg-success/20 text-success border border-success/40':
+                    (row?.[col] || (row?.['actif'] ? 'actif' : 'inactif')).toLowerCase() === 'actif',
+                  'bg-danger/20 text-danger border border-danger/40':
+                    (row?.[col] || (row?.['actif'] ? 'actif' : 'inactif')).toLowerCase() === 'inactif',
+                  'bg-grey/20 text-greyExtraLight border border-grey/40':
+                    !(row?.[col]) && !(row?.['actif'])
+                }"
+              >
+                {{ row?.[col] || (row?.['actif'] ? 'Actif' : 'Inactif') }}
+              </span> -->
+
+              <!-- Par défaut, affichage simple -->
+              <span *ngSwitchDefault>
+                {{ row?.[col] }}
+              </span>
+            </ng-container>
+          </td>
+          <td class="px-4 py-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                *ngIf="!hideEdit"
+                (click)="onEdit(row)"
+                class="p-2 rounded-full text-xs font-medium text-white bg-navy border border-navyLight hover:bg-navyLight transition-colors"
+                title="Modifier"
+              >
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.2 4.3 19.7 8.8 8.5 20H4v-4.5L15.2 4.3z" />
+                </svg>
+              </button>
+              <button
+                *ngIf="!hideRemove"
+                (click)="onDelete(row)"
+                class="p-2 rounded-full text-xs font-medium text-white bg-danger hover:opacity-90 transition-opacity"
+                title="Supprimer"
+              >
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12M9 7V5h6v2m-1 3v7m-4-7v7M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12" />
+                </svg>
+              </button>
+              <button
+                (click)="onView(row)"
+                class="p-2 rounded-full text-xs font-medium text-white bg-success hover:opacity-90 transition-opacity"
+                title="Voir les détails"
+              >
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.5 12S5.5 6 12 6s9.5 6 9.5 6-3 6-9.5 6S2.5 12 2.5 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+        <tr *ngIf="filtered().length === 0">
+          <td [attr.colspan]="displayedColumns().length + 1" class="px-4 py-6 text-center text-greyLight">
+            Aucune donnée disponible
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div class="flex items-center justify-between mt-4 text-xs text-greyLight">
+    <div>
+      Page {{ currentPage() }} / {{ totalPages() }} —
+      {{ filtered().length }} éléments
+    </div>
+    <div class="flex items-center gap-2">
+      <button
+        (click)="prevPage()"
+        [disabled]="currentPage() <= 1"
+        class="px-3 py-1.5 rounded-md border border-primaryDark/50 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-navyLight/60"
+      >
+        Précédent
+      </button>
+      <button
+        (click)="nextPage()"
+        [disabled]="currentPage() >= totalPages()"
+        class="px-3 py-1.5 rounded-md border border-primaryDark/50 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-navyLight/60"
+      >
+        Suivant
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal de confirmation de suppression -->
+  <div
+    *ngIf="showDeleteModal()"
+    class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+    (click)="closeDeleteModal()"
+  >
+    <div
+      class="bg-navyLight rounded-xl border border-primaryDark/50 shadow-xl p-6 max-w-md w-full"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- En-tête modal -->
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <div class="p-2 rounded-full bg-danger/20">
+            <svg class="w-6 h-6 text-danger" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-semibold text-greyExtraLight">Confirmer la suppression</h3>
+        </div>
+        <button
+          type="button"
+          (click)="closeDeleteModal()"
+          class="text-greyLight hover:text-greyExtraLight transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Corps de la modal -->
+      <div class="mb-6">
+        <p class="text-sm text-greyLight mb-4">
+          Êtes-vous sûr de vouloir supprimer cet élément ? Cette action est irréversible.
+        </p>
+        <div *ngIf="itemToDelete()" class="bg-navy rounded-lg p-3 border border-primaryDark/50">
+          <p class="text-xs text-greyLight/70 mb-1">Élément à supprimer :</p>
+          <p class="text-sm text-greyExtraLight font-medium">
+            {{ getItemLabel(itemToDelete()) }}
+          </p>
+        </div>
+      </div>
+
+      <!-- Actions de la modal -->
+      <div class="flex items-center justify-end gap-3">
+        <button
+          type="button"
+          (click)="closeDeleteModal()"
+          class="px-4 py-2 rounded-md text-sm font-medium text-greyExtraLight bg-navy hover:bg-navyLight/80 border border-primaryDark/50 transition-colors"
+        >
+          Annuler
+        </button>
+        <button
+          type="button"
+          (click)="confirmDelete()"
+          class="px-4 py-2 rounded-md text-sm font-medium text-white bg-danger hover:bg-danger/90 transition-colors"
+        >
+          Supprimer
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

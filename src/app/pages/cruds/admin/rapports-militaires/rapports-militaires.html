@@ -1,0 +1,351 @@
+<div class="p-6 space-y-6 text-greyExtraLight">
+  <!-- Toast -->
+  <div *ngIf="toastMessage()" class="fixed top-4 right-4 z-50 animate-slide-in-right">
+    <div
+      class="px-4 py-3 rounded-lg shadow-lg text-white min-w-[300px] max-w-[500px] flex items-center gap-3"
+      [ngClass]="{
+        'bg-[#3BB143]': toastType() === 'success',
+        'bg-[#D9534F]': toastType() === 'error',
+        'bg-[#F0AD4E]': toastType() === 'warning'
+      }"
+    >
+      <div class="flex-shrink-0">
+        <svg
+          *ngIf="toastType() === 'success'"
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+        </svg>
+        <svg
+          *ngIf="toastType() === 'error'"
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+        <svg
+          *ngIf="toastType() === 'warning'"
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <p class="flex-1 text-sm font-medium">{{ toastMessage() }}</p>
+      <button
+        type="button"
+        (click)="toastMessage.set(null)"
+        class="flex-shrink-0 text-white/80 hover:text-white transition-colors"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <section class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-5 shadow-card">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-xs uppercase tracking-[0.3em] text-primary">Rapports · Administration</p>
+        <h1 class="text-2xl font-semibold text-white">Rapports des militaires</h1>
+        <p class="text-sm text-greyLight/70">Consultez tous les rapports de fin de garde de tous les militaires.</p>
+      </div>
+      <div class="flex gap-3">
+        <div class="pill" *ngIf="!loading">Rapports : {{ rapports.length }}</div>
+        <div class="pill" *ngIf="loading">
+          <svg class="animate-spin h-4 w-4 inline-block mr-2" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          Chargement...
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Filtres -->
+  <section class="card-section">
+    <header class="flex items-center justify-between mb-3">
+      <div>
+        <h3 class="text-lg font-semibold text-white">Filtres</h3>
+        <p class="text-xs text-greyLight/70">Filtrez les rapports par militaire, date, poste, état ou incident</p>
+      </div>
+    </header>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div>
+        <label class="block text-xs text-greyLight/70 mb-1">Militaire</label>
+        <input
+          placeholder="Rechercher un militaire..."
+          [(ngModel)]="filterMilitaire"
+          class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary"
+        />
+      </div>
+      <div>
+        <label class="block text-xs text-greyLight/70 mb-1">Poste</label>
+        <input
+          placeholder="Rechercher un poste..."
+          [(ngModel)]="filterPoste"
+          class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary"
+        />
+      </div>
+      <div>
+        <label class="block text-xs text-greyLight/70 mb-1">Date début</label>
+        <input
+          type="date"
+          [(ngModel)]="filterDateFrom"
+          class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary"
+        />
+      </div>
+      <div>
+        <label class="block text-xs text-greyLight/70 mb-1">Date fin</label>
+        <input
+          type="date"
+          [(ngModel)]="filterDateTo"
+          class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary"
+        />
+      </div>
+      <div>
+        <label class="block text-xs text-greyLight/70 mb-1">État de la garde</label>
+        <select
+          [(ngModel)]="filterEtat"
+          class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary"
+        >
+          <option value="">Tous</option>
+          <option value="normale">Normale</option>
+          <option value="incident_mineur">Incident mineur</option>
+          <option value="incident_grave">Incident grave</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs text-greyLight/70 mb-1">Signalement d'incident</label>
+        <select
+          [(ngModel)]="filterIncident"
+          class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary"
+        >
+          <option value="">Tous</option>
+          <option value="oui">Oui</option>
+          <option value="non">Non</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- Liste des rapports -->
+  <section class="card-section">
+    <header class="flex items-center justify-between mb-3">
+      <div>
+        <h3 class="text-lg font-semibold text-white">Rapports de fin de garde</h3>
+        <p class="text-xs text-greyLight/70">Liste de tous les rapports soumis par les militaires</p>
+      </div>
+    </header>
+
+    <!-- Loader -->
+    <div *ngIf="loading" class="py-12 flex items-center justify-center">
+      <div class="flex flex-col items-center gap-3">
+        <svg class="animate-spin h-8 w-8 text-primary" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <p class="text-sm text-greyLight/70">Chargement des rapports...</p>
+      </div>
+    </div>
+
+    <!-- Tableau des rapports -->
+    <div *ngIf="!loading" class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="text-xs uppercase tracking-wide text-greyLight/70 bg-white/5">
+          <tr>
+            <th class="px-3 py-3">Date</th>
+            <th class="px-3 py-3">Militaire</th>
+            <th class="px-3 py-3">Poste</th>
+            <th class="px-3 py-3">Chef de poste</th>
+            <th class="px-3 py-3">État</th>
+            <th class="px-3 py-3">Incident</th>
+            <th class="px-3 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let rapport of applyFilters(); trackBy: trackByRapport"
+            class="border-b border-white/5 hover:bg-white/5 transition"
+          >
+            <td class="px-3 py-3">
+              <p class="text-white font-medium">{{ rapport.dateGarde | date:'dd/MM/yyyy' }}</p>
+              <p class="text-xs text-greyLight/70">{{ rapport.heureDebut }} - {{ rapport.heureFin }}</p>
+            </td>
+            <td class="px-3 py-3">
+              <p class="text-white font-semibold">{{ rapport.militairePrenom }} {{ rapport.militaireNom }}</p>
+              <p class="text-xs text-greyLight/70">{{ rapport.militaireMatricule }} · {{ rapport.militaireGrade || 'N/A' }}</p>
+            </td>
+            <td class="px-3 py-3 text-greyLight">{{ rapport.posteNom }}</td>
+            <td class="px-3 py-3 text-greyLight">
+              <span *ngIf="rapport.chefPosteNom || rapport.chefPostePrenom">
+                {{ rapport.chefPostePrenom }} {{ rapport.chefPosteNom }}
+              </span>
+              <span *ngIf="!rapport.chefPosteNom && !rapport.chefPostePrenom" class="text-greyLight/50">
+                Non assigné
+              </span>
+            </td>
+            <td class="px-3 py-3">
+              <span
+                class="px-2 py-0.5 rounded-full text-xs font-medium"
+                [ngClass]="getEtatGardeColor(rapport.etatGarde)"
+              >
+                {{ getEtatGardeLabel(rapport.etatGarde) }}
+              </span>
+            </td>
+            <td class="px-3 py-3">
+              <span
+                *ngIf="rapport.signalementIncident"
+                class="px-2 py-0.5 rounded-full text-xs font-medium bg-[#D9534F]/20 text-[#D9534F]"
+              >
+                ⚠️ Oui
+              </span>
+              <span
+                *ngIf="!rapport.signalementIncident"
+                class="px-2 py-0.5 rounded-full text-xs font-medium bg-greyLight/20 text-greyLight"
+              >
+                Non
+              </span>
+            </td>
+            <td class="px-3 py-3 text-right">
+              <button
+                class="primary-btn text-xs"
+                (click)="openDetailsModal(rapport)"
+              >
+                Voir détails
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="!loading && applyFilters().length === 0">
+            <td class="px-3 py-6 text-center" colspan="7">Aucun rapport trouvé.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Modal de détails -->
+  <div
+    *ngIf="showDetailsModal && selectedRapport"
+    class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+    (click)="closeDetailsModal()"
+  >
+    <div
+      class="bg-navyLight rounded-xl border border-primaryDark/50 shadow-xl p-6 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold text-greyExtraLight">Détails du rapport</h3>
+        <button
+          type="button"
+          (click)="closeDetailsModal()"
+          class="text-greyLight hover:text-greyExtraLight transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div *ngIf="loadingDetails()" class="py-8 flex items-center justify-center">
+        <svg class="animate-spin h-6 w-6 text-primary" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+      </div>
+
+      <div *ngIf="!loadingDetails()" class="space-y-4">
+        <!-- Informations de la garde -->
+        <div class="bg-navy rounded-lg p-4 border border-primaryDark/30">
+          <h4 class="text-sm font-semibold text-greyExtraLight mb-3">Informations de la garde</h4>
+          <div class="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <p class="text-xs text-greyLight/70 mb-1">Militaire</p>
+              <p class="text-white font-medium">{{ selectedRapport.militairePrenom }} {{ selectedRapport.militaireNom }}</p>
+              <p class="text-xs text-greyLight/70">{{ selectedRapport.militaireMatricule }} · {{ selectedRapport.militaireGrade || 'N/A' }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70 mb-1">Poste</p>
+              <p class="text-white font-medium">{{ selectedRapport.posteNom }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70 mb-1">Chef de poste</p>
+              <p class="text-white font-medium" *ngIf="selectedRapport.chefPosteNom || selectedRapport.chefPostePrenom">
+                {{ selectedRapport.chefPostePrenom }} {{ selectedRapport.chefPosteNom }}
+              </p>
+              <p class="text-greyLight/50 text-xs" *ngIf="!selectedRapport.chefPosteNom && !selectedRapport.chefPostePrenom">
+                Non assigné
+              </p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70 mb-1">Date</p>
+              <p class="text-white font-medium">{{ selectedRapport.dateGarde | date:'dd/MM/yyyy' }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70 mb-1">Heures</p>
+              <p class="text-white font-medium">{{ selectedRapport.heureDebut }} - {{ selectedRapport.heureFin }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70 mb-1">Statut</p>
+              <p class="text-white font-medium">{{ selectedRapport.statut }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70 mb-1">Heure de soumission</p>
+              <p class="text-white font-medium">{{ selectedRapport.heureSoumissionRapport || 'Non spécifiée' }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- État de la garde -->
+        <div class="bg-navy rounded-lg p-4 border border-primaryDark/30">
+          <h4 class="text-sm font-semibold text-greyExtraLight mb-3">État de la garde</h4>
+          <div class="flex items-center gap-3 mb-3">
+            <span
+              class="px-3 py-1 rounded-full text-sm font-medium"
+              [ngClass]="getEtatGardeColor(selectedRapport.etatGarde)"
+            >
+              {{ getEtatGardeLabel(selectedRapport.etatGarde) }}
+            </span>
+            <span
+              *ngIf="selectedRapport.signalementIncident"
+              class="px-3 py-1 rounded-full text-sm font-medium bg-[#D9534F]/20 text-[#D9534F]"
+            >
+              ⚠️ Incident signalé
+            </span>
+          </div>
+          <div *ngIf="selectedRapport.observations">
+            <p class="text-xs text-greyLight/70 mb-1">Observations</p>
+            <p class="text-sm text-greyExtraLight whitespace-pre-wrap">{{ selectedRapport.observations }}</p>
+          </div>
+        </div>
+
+        <!-- Commentaires -->
+        <div class="bg-navy rounded-lg p-4 border border-primaryDark/30" *ngIf="selectedRapport.commentaires && selectedRapport.commentaires.length > 0">
+          <h4 class="text-sm font-semibold text-greyExtraLight mb-3">Commentaires ({{ selectedRapport.commentaires.length }})</h4>
+          <div class="space-y-3">
+            <div
+              *ngFor="let commentaire of selectedRapport.commentaires"
+              class="bg-navyLight rounded p-3 border border-primaryDark/20"
+            >
+              <div class="flex items-start justify-between mb-2">
+                <p class="text-xs text-greyLight/70">
+                  {{ commentaire.user?.name || 'Utilisateur' }} · {{ commentaire.createdAt | date:'dd/MM/yyyy à HH:mm' }}
+                </p>
+              </div>
+              <p class="text-sm text-greyExtraLight whitespace-pre-wrap">{{ commentaire.commentaire }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

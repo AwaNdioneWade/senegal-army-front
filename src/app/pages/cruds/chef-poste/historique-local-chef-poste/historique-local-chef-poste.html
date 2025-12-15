@@ -1,0 +1,134 @@
+<div class="p-6 space-y-6 text-greyExtraLight">
+	<section class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-5 shadow-card">
+		<div class="flex items-center justify-between">
+			<div>
+				<p class="text-xs uppercase tracking-[0.3em] text-primary">Historique local · Chef de poste</p>
+				<h1 class="text-2xl font-semibold text-white">Historique des gardes</h1>
+				<p class="text-sm text-greyLight/70">Consultation uniquement — gardes passées pour votre poste</p>
+			</div>
+			<div class="flex gap-3">
+				<div class="pill">Gardes : {{ total }}</div>
+				<div class="pill pill-success">Présents : {{ presentCount }}</div>
+				<div class="pill pill-warning">Retards : {{ retardCount }}</div>
+				<div class="pill pill-danger">Absents : {{ absentCount }}</div>
+				<div class="pill">Fin validée : {{ finCount }}</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="card-section mt-4">
+		<div class="filters mb-4 p-3">
+			<div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+				<div>
+					<label class="text-xs text-greyLight/70">Date de</label>
+					<input type="date" class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50" [(ngModel)]="filterFrom">
+				</div>
+				<div>
+					<label class="text-xs text-greyLight/70">Date à</label>
+					<input type="date" class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50" [(ngModel)]="filterTo">
+				</div>
+				<div>
+					<label class="text-xs text-greyLight/70">Militaire / Matricule</label>
+					<input type="text" class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50" placeholder="Nom ou matricule" [(ngModel)]="filterMilitaire">
+				</div>
+				<div>
+					<label class="text-xs text-greyLight/70">Statut</label>
+					<select class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50" [(ngModel)]="filterStatus">
+						<option value="">Tous</option>
+						<option value="Présent">Présent</option>
+						<option value="En retard">En retard</option>
+						<option value="Absent">Absent</option>
+						<option value="Fin de garde validée">Fin de garde validée</option>
+					</select>
+				</div>
+			</div>
+		</div>
+
+		<div class="overflow-x-auto">
+			<table class="w-full text-sm text-left">
+				<thead class="text-xs uppercase tracking-wide text-greyLight/70 bg-white/5">
+					<tr>
+						<th>Matricule</th>
+						<th>Nom &amp; Grade</th>
+						<th>Fonction</th>
+						<th>Date</th>
+						<th>Heure prévue début</th>
+						<th>Heure réelle début</th>
+						<th>Heure prévue fin</th>
+						<th>Heure réelle fin</th>
+						<th>Statut</th>
+						<th>Remarque</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr *ngFor="let g of applyFilters(); trackBy: trackByGarde" class="border-b border-white/5 hover:bg-white/5 transition cursor-pointer" (click)="openDetail(g)">
+						<td class="px-3 py-3">{{ g.matricule }}</td>
+						<td class="px-3 py-3">
+							<p class="text-white font-semibold">{{ g.prenom }} {{ g.nom }}</p>
+							<p class="text-xs text-greyLight/70">{{ g.grade }}</p>
+						</td>
+						<td class="px-3 py-3">{{ g.fonction || '—' }}</td>
+						<td class="px-3 py-3">{{ g.date }}</td>
+						<td class="px-3 py-3">{{ g.heurePrevueDebut || '-' }}</td>
+						<td class="px-3 py-3">{{ g.heureReelleDebut || '-' }}</td>
+						<td class="px-3 py-3">{{ g.heurePrevueFin || '-' }}</td>
+						<td class="px-3 py-3">{{ g.heureReelleFin || '-' }}</td>
+						<td class="px-3 py-3">
+							<span class="badge" [ngClass]="{'badge-success': g.statut==='Présent','badge-warning': g.statut==='En retard','badge-danger': g.statut==='Absent'}">{{ g.statut }}</span>
+						</td>
+						<td class="px-3 py-3">{{ g.remarque || '-' }}</td>
+					</tr>
+					<tr *ngIf="applyFilters().length === 0">
+						<td class="px-3 py-6 text-center" colspan="10">Aucune garde trouvée pour ces filtres.</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+	</section>
+
+	<!-- Detail modal (consultatif) -->
+	<div *ngIf="selectedGarde" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+		<div class="bg-navyLight rounded-xl border border-primaryDark/50 shadow-xl p-6 max-w-lg w-full mx-4" (click)="$event.stopPropagation()">
+			<div class="flex justify-between items-center mb-3">
+				<h3 class="text-lg font-semibold text-greyExtraLight">Détails de la garde — {{ selectedGarde.prenom }} {{ selectedGarde.nom }}</h3>
+				<button (click)="closeDetail()" class="ghost-btn">Fermer</button>
+			</div>
+			<div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-greyExtraLight">
+				<div>
+					<strong>Matricule:</strong> {{ selectedGarde.matricule }}
+				</div>
+				<div>
+					<strong>Grade:</strong> {{ selectedGarde.grade }}
+				</div>
+				<div>
+					<strong>Fonction:</strong> {{ selectedGarde.fonction }}</div>
+				<div>
+					<strong>Date:</strong> {{ selectedGarde.date }}</div>
+				<div>
+					<strong>Heure prévue début:</strong> {{ selectedGarde.heurePrevueDebut || '-' }}</div>
+				<div>
+					<strong>Heure réelle début:</strong> {{ selectedGarde.heureReelleDebut || '-' }}</div>
+				<div>
+					<strong>Heure prévue fin:</strong> {{ selectedGarde.heurePrevueFin || '-' }}</div>
+				<div>
+					<strong>Heure réelle fin:</strong> {{ selectedGarde.heureReelleFin || '-' }}</div>
+				<div>
+					<strong>Statut:</strong> {{ selectedGarde.statut }}</div>
+				<div>
+					<strong>Remarques:</strong>
+					<div class="mt-1 p-2 border rounded bg-gray-50 text-black">{{ selectedGarde.remarque || '—' }}</div>
+				</div>
+				<div class="col-span-2">
+					<strong>Chef ayant validé:</strong> {{ selectedGarde.chefValide || '—' }}
+				</div>
+				<div class="col-span-2">
+					<strong>Notifications liées:</strong>
+					<ul *ngIf="selectedGarde.notifications?.length; else noNotif">
+						<li *ngFor="let n of selectedGarde.notifications">{{ n.date }} — {{ n.text }}</li>
+					</ul>
+					<ng-template #noNotif><div class="text-greyLight/70">Aucune notification enregistrée.</div></ng-template>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>

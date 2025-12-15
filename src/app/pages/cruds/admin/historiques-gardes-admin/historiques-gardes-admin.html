@@ -1,0 +1,420 @@
+<div class="p-4">
+  <!-- Toast -->
+  <div *ngIf="toastMessage()" class="fixed top-4 right-4 z-50 animate-slide-in-right">
+    <div
+      class="px-4 py-3 rounded-lg shadow-lg text-white min-w-[300px]"
+      [ngClass]="toastType() === 'error' ? 'bg-[#D9534F]' : 'bg-[#3BB143]'"
+    >
+      {{ toastMessage() }}
+    </div>
+  </div>
+
+  <!-- En-tête -->
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+    <div>
+      <h2 class="text-xl font-semibold text-white">Historique des Gardes</h2>
+      <p class="text-xs text-greyLight/70 mt-1">Consultez et suivez toutes les gardes effectuées</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button
+        (click)="exportCsv()"
+        class="px-3 py-2 rounded-md text-white bg-[#1E3A5F] hover:bg-[#0A1A2F] text-sm flex items-center gap-2"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        Exporter CSV
+      </button>
+    </div>
+  </div>
+
+  <!-- Statistiques -->
+  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
+    <div class="bg-[#1E3A5F] rounded-lg p-3 border border-[#3E451B]/30">
+      <p class="text-xs text-greyLight/70 mb-1">Total gardes</p>
+      <p class="text-xl font-semibold text-white">{{ statistiques().totalGardes }}</p>
+    </div>
+    <div class="bg-[#1E3A5F] rounded-lg p-3 border border-[#3E451B]/30">
+      <p class="text-xs text-greyLight/70 mb-1">Présents</p>
+      <p class="text-xl font-semibold text-[#3BB143]">{{ statistiques().present }}</p>
+    </div>
+    <div class="bg-[#1E3A5F] rounded-lg p-3 border border-[#3E451B]/30">
+      <p class="text-xs text-greyLight/70 mb-1">Absents</p>
+      <p class="text-xl font-semibold text-[#D9534F]">{{ statistiques().absent }}</p>
+    </div>
+    <div class="bg-[#1E3A5F] rounded-lg p-3 border border-[#3E451B]/30">
+      <p class="text-xs text-greyLight/70 mb-1">En retard</p>
+      <p class="text-xl font-semibold text-[#F0AD4E]">{{ statistiques().enRetard }}</p>
+    </div>
+    <div class="bg-[#1E3A5F] rounded-lg p-3 border border-[#3E451B]/30">
+      <p class="text-xs text-greyLight/70 mb-1">Taux présence</p>
+      <p class="text-xl font-semibold text-[#3BB143]">{{ statistiques().tauxPresence }}%</p>
+    </div>
+    <div class="bg-[#1E3A5F] rounded-lg p-3 border border-[#3E451B]/30">
+      <p class="text-xs text-greyLight/70 mb-1">Taux retard</p>
+      <p class="text-xl font-semibold text-[#F0AD4E]">{{ statistiques().tauxRetard }}%</p>
+    </div>
+  </div>
+
+  <!-- Filtres -->
+  <div class="bg-[#1E3A5F] rounded-xl p-4 border border-[#3E451B]/30 mb-4">
+    <h3 class="text-sm font-semibold text-white mb-3">Filtres de recherche</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+      <!-- Date début -->
+      <div>
+        <label class="block text-xs text-greyLight mb-1.5 flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          Date début
+        </label>
+        <div class="relative">
+          <input
+            type="date"
+            [value]="filterDateDebut()"
+            (input)="filterDateDebut.set($any($event.target).value)"
+            class="w-full pl-10 pr-3 py-2.5 rounded-lg bg-[#0A1A2F] text-greyExtraLight border border-[#3E451B]/50 focus:outline-none focus:ring-2 focus:ring-[#4B5320] focus:border-[#4B5320] text-sm transition-all appearance-none cursor-pointer hover:border-[#4B5320]/60"
+            style="color-scheme: dark;"
+          />
+          <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-greyLight pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <p class="text-xs text-greyLight/60 mt-1" *ngIf="filterDateDebut()">
+          Sélectionnée : {{ filterDateDebut() | date:'dd/MM/yyyy' }}
+        </p>
+      </div>
+
+      <!-- Date fin -->
+      <div>
+        <label class="block text-xs text-greyLight mb-1.5 flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          Date fin
+        </label>
+        <div class="relative">
+          <input
+            type="date"
+            [value]="filterDateFin()"
+            (input)="filterDateFin.set($any($event.target).value)"
+            class="w-full pl-10 pr-3 py-2.5 rounded-lg bg-[#0A1A2F] text-greyExtraLight border border-[#3E451B]/50 focus:outline-none focus:ring-2 focus:ring-[#4B5320] focus:border-[#4B5320] text-sm transition-all appearance-none cursor-pointer hover:border-[#4B5320]/60"
+            style="color-scheme: dark;"
+          />
+          <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-greyLight pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <p class="text-xs text-greyLight/60 mt-1" *ngIf="filterDateFin()">
+          Sélectionnée : {{ filterDateFin() | date:'dd/MM/yyyy' }}
+        </p>
+      </div>
+
+      <!-- Poste -->
+      <div>
+        <label class="block text-xs text-greyLight mb-1">Poste</label>
+        <input
+          type="text"
+          placeholder="Filtrer par poste"
+          [value]="filterPoste()"
+          (input)="filterPoste.set($any($event.target).value)"
+          class="w-full px-3 py-2 rounded-md bg-[#0A1A2F] text-white placeholder-gray-400 border border-[#3E451B]/50 focus:outline-none focus:ring-2 focus:ring-[#4B5320] text-sm"
+        />
+      </div>
+
+      <!-- Militaire -->
+      <div>
+        <label class="block text-xs text-greyLight mb-1">Militaire (nom/matricule)</label>
+        <input
+          type="text"
+          placeholder="Filtrer par militaire"
+          [value]="filterMilitaire()"
+          (input)="filterMilitaire.set($any($event.target).value)"
+          class="w-full px-3 py-2 rounded-md bg-[#0A1A2F] text-white placeholder-gray-400 border border-[#3E451B]/50 focus:outline-none focus:ring-2 focus:ring-[#4B5320] text-sm"
+        />
+      </div>
+
+      <!-- Chef de poste -->
+      <div>
+        <label class="block text-xs text-greyLight mb-1">Chef de poste</label>
+        <input
+          type="text"
+          placeholder="Filtrer par chef de poste"
+          [value]="filterChefPoste()"
+          (input)="filterChefPoste.set($any($event.target).value)"
+          class="w-full px-3 py-2 rounded-md bg-[#0A1A2F] text-white placeholder-gray-400 border border-[#3E451B]/50 focus:outline-none focus:ring-2 focus:ring-[#4B5320] text-sm"
+        />
+      </div>
+
+      <!-- Statut -->
+      <div>
+        <label class="block text-xs text-greyLight mb-1">Statut</label>
+        <div class="relative">
+          <select
+            [value]="filterStatut()"
+            (change)="filterStatut.set($any($event.target).value)"
+            class="appearance-none w-full pl-3 pr-8 py-2 rounded-md bg-[#0A1A2F] text-white border border-[#3E451B]/50 focus:outline-none focus:ring-2 focus:ring-[#4B5320] cursor-pointer text-sm"
+          >
+            <option value="">Tous les statuts</option>
+            <option *ngFor="let s of statuts()" [value]="s">{{ s }}</option>
+          </select>
+          <span class="pointer-events-none absolute inset-y-0 right-2 flex items-center text-gray-300">
+            <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 10.94l3.71-3.71a.75.75 0 1 1 1.06 1.06l-4.24 4.25a.75.75 0 0 1-1.06 0L5.21 8.29a.75.75 0 0 1 .02-1.08Z" clip-rule="evenodd" />
+            </svg>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bouton réinitialiser -->
+    <div class="mt-3 flex justify-end">
+      <button
+        type="button"
+        (click)="filterDateDebut.set(''); filterDateFin.set(''); filterPoste.set(''); filterMilitaire.set(''); filterChefPoste.set(''); filterStatut.set('')"
+        class="px-3 py-1.5 rounded-md text-xs text-greyExtraLight bg-navy hover:bg-navy/80"
+      >
+        Réinitialiser les filtres
+      </button>
+    </div>
+  </div>
+
+  <!-- Tableau -->
+  <div class="">
+    <app-table-dynamic
+      [data]="filteredData"
+      [pageSize]="10"
+      [visibleColumns]="['dateGarde','militaireMatricule','militaireNom','militairePrenom','militaireGrade','posteNom','chefPosteNom','heureDebut','heureFin','statut']"
+      (view)="onView($event)"
+      [hideEdit]="true"
+      [hideRemove]="true"
+    ></app-table-dynamic>
+  </div>
+
+  <!-- Modal détails -->
+  <div
+    *ngIf="showDetailModal() && selectedGarde()"
+    class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+    (click)="closeDetailModal()"
+  >
+    <div
+      class="bg-navyLight rounded-xl border border-primaryDark/50 shadow-xl p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- En-tête modal -->
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold text-greyExtraLight">Détails de la garde</h3>
+        <div class="flex items-center gap-2">
+          <button
+            *ngIf="selectedGarde()?.id"
+            type="button"
+            (click)="navigateToPreview(selectedGarde()!.id)"
+            class="px-3 py-1.5 rounded-md text-xs text-white bg-primary hover:bg-primaryDark transition-colors"
+            title="Ouvrir dans une nouvelle page"
+          >
+            Ouvrir en plein écran
+          </button>
+          <button
+            type="button"
+            (click)="closeDetailModal()"
+            class="text-greyLight hover:text-greyExtraLight"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="selectedGarde() as garde" class="space-y-4">
+        <!-- Informations militaire -->
+        <div class="bg-navy rounded-lg p-4 border border-primaryDark/50">
+          <h4 class="text-sm font-semibold text-greyExtraLight mb-3">Militaire</h4>
+          <div class="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <p class="text-xs text-greyLight/70">Nom complet</p>
+              <p class="text-greyExtraLight font-medium">{{ garde.militairePrenom }} {{ garde.militaireNom }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70">Matricule</p>
+              <p class="text-greyExtraLight font-medium">{{ garde.militaireMatricule }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70">Grade</p>
+              <p class="text-greyExtraLight">{{ garde.militaireGrade || '-' }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Informations poste et chef -->
+        <div class="bg-navy rounded-lg p-4 border border-primaryDark/50">
+          <h4 class="text-sm font-semibold text-greyExtraLight mb-3">Poste et supervision</h4>
+          <div class="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <p class="text-xs text-greyLight/70">Poste</p>
+              <p class="text-greyExtraLight font-medium">{{ garde.posteNom }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70">Chef de poste</p>
+              <p class="text-greyExtraLight">{{ garde.chefPosteNom || '-' }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Date et heures -->
+        <div class="bg-navy rounded-lg p-4 border border-primaryDark/50">
+          <h4 class="text-sm font-semibold text-greyExtraLight mb-3">Horaires</h4>
+          <div class="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <p class="text-xs text-greyLight/70">Date</p>
+              <p class="text-greyExtraLight font-medium">{{ garde.dateGarde | date:'dd/MM/yyyy' }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70">Type</p>
+              <p class="text-greyExtraLight">{{ garde.typeGarde || '-' }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70">Heure début prévue</p>
+              <p class="text-greyExtraLight">{{ garde.heureDebut }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70">Heure fin prévue</p>
+              <p class="text-greyExtraLight">{{ garde.heureFin }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70">Heure début effective</p>
+              <p class="text-greyExtraLight">{{ garde.heureDebutEffective || '-' }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70">Heure fin effective</p>
+              <p class="text-greyExtraLight">{{ garde.heureFinEffective || '-' }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Statut -->
+        <div class="bg-navy rounded-lg p-4 border border-primaryDark/50">
+          <h4 class="text-sm font-semibold text-greyExtraLight mb-3">Statut</h4>
+          <span
+            class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium"
+            [ngClass]="{
+              'bg-success/20 text-success border border-success/40': garde.statut === 'Présent',
+              'bg-danger/20 text-danger border border-danger/40': garde.statut === 'Absent',
+              'bg-warning/20 text-warning border border-warning/40': garde.statut === 'En retard',
+              'bg-grey/20 text-greyExtraLight border border-grey/40': garde.statut === 'Non commencé'
+            }"
+          >
+            {{ garde.statut }}
+          </span>
+        </div>
+
+        <!-- Remarques et incidents -->
+        <div class="bg-navy rounded-lg p-4 border border-primaryDark/50" *ngIf="garde.remarques || garde.incidents">
+          <h4 class="text-sm font-semibold text-greyExtraLight mb-3">Remarques et incidents</h4>
+          <div class="space-y-2 text-sm">
+            <div *ngIf="garde.remarques">
+              <p class="text-xs text-greyLight/70 mb-1">Remarques</p>
+              <p class="text-greyExtraLight">{{ garde.remarques }}</p>
+            </div>
+            <div *ngIf="garde.incidents">
+              <p class="text-xs text-greyLight/70 mb-1">Incidents</p>
+              <p class="text-greyExtraLight text-[#F0AD4E]">{{ garde.incidents }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Validation -->
+        <div class="bg-navy rounded-lg p-4 border border-primaryDark/50" *ngIf="garde.validePar">
+          <h4 class="text-sm font-semibold text-greyExtraLight mb-3">Validation</h4>
+          <div class="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <p class="text-xs text-greyLight/70">Validé par</p>
+              <p class="text-greyExtraLight">{{ garde.validePar }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70">Date de validation</p>
+              <p class="text-greyExtraLight">{{ garde.valideLe | date:'dd/MM/yyyy' }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Commentaires -->
+        <div class="bg-navy rounded-lg p-4 border border-primaryDark/50">
+          <h4 class="text-sm font-semibold text-greyExtraLight mb-3">Commentaires</h4>
+          <div class="space-y-4">
+            <!-- Liste des commentaires existants -->
+            <div *ngIf="garde.commentaires && garde.commentaires.length > 0" class="space-y-3">
+              <div
+                *ngFor="let commentaire of garde.commentaires"
+                class="bg-[#0A1A2F] rounded-lg p-3 border border-primaryDark/30"
+              >
+                <div class="flex items-start justify-between mb-2">
+                  <div class="flex-1">
+                    <p class="text-xs text-greyLight/70 mb-1">
+                      {{ commentaire.user?.name || 'Utilisateur' }} - 
+                      {{ commentaire.createdAt | date:'dd/MM/yyyy à HH:mm' }}
+                    </p>
+                    <p class="text-greyExtraLight text-sm whitespace-pre-wrap">{{ commentaire.commentaire }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p *ngIf="!garde.commentaires || garde.commentaires.length === 0" class="text-xs text-greyLight/70 italic">
+              Aucun commentaire pour cette garde.
+            </p>
+
+            <!-- Formulaire pour ajouter un nouveau commentaire -->
+            <div class="border-t border-primaryDark/30 pt-3 mt-3">
+              <label class="block text-xs text-greyLight mb-2">Ajouter un commentaire</label>
+              <textarea
+                [value]="nouveauCommentaire()"
+                (input)="nouveauCommentaire.set($any($event.target).value)"
+                rows="3"
+                placeholder="Écrivez votre commentaire..."
+                class="w-full px-3 py-2 rounded-md bg-[#0A1A2F] text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary resize-none placeholder-gray-500 text-sm"
+              ></textarea>
+              <div class="flex justify-end mt-2">
+                <button
+                  type="button"
+                  (click)="addCommentaire()"
+                  class="px-4 py-2 rounded-md text-sm text-white bg-primary hover:bg-primaryDark transition-colors"
+                >
+                  Ajouter le commentaire
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Commentaire admin -->
+        <div class="bg-navy rounded-lg p-4 border border-primaryDark/50">
+          <h4 class="text-sm font-semibold text-greyExtraLight mb-3">Commentaire administratif</h4>
+          <div class="space-y-2">
+            <p class="text-xs text-greyLight/70 mb-1" *ngIf="garde.commentaireAdmin">
+              Commentaire existant :
+            </p>
+            <p class="text-greyExtraLight text-sm mb-3" *ngIf="garde.commentaireAdmin">
+              {{ garde.commentaireAdmin }}
+            </p>
+            <textarea
+              [value]="commentaireAdmin()"
+              (input)="commentaireAdmin.set($any($event.target).value)"
+              rows="3"
+              placeholder="Ajouter ou modifier un commentaire administratif (corrections, justifications, etc.)"
+              class="w-full px-3 py-2 rounded-md bg-[#0A1A2F] text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary resize-none placeholder-gray-500 text-sm"
+            ></textarea>
+            <div class="flex justify-end">
+              <button
+                type="button"
+                (click)="saveCommentaireAdmin()"
+                class="px-4 py-2 rounded-md text-sm text-white bg-[#4B5320] hover:bg-[#3E451B]"
+              >
+                Enregistrer
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,164 @@
+<div class="p-6 space-y-6 text-greyExtraLight">
+  <!-- Header -->
+  <div class="space-y-3">
+    <p class="text-xs uppercase tracking-[0.35em] text-primary">Espace militaire</p>
+    <h1 class="text-3xl font-semibold text-white">Mes rapports de garde</h1>
+    <p class="text-sm text-greyLight/80 max-w-2xl">
+      Consultez l'historique de tous vos rapports de fin de garde soumis.
+    </p>
+  </div>
+
+  <!-- Liste des rapports -->
+  <section class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-5 shadow-card space-y-4">
+    <div class="flex items-center justify-between">
+      <div>
+        <h3 class="text-xl font-semibold text-white">Rapports soumis</h3>
+        <p class="text-xs text-greyLight/70">Total : {{ rapports.length }} rapport(s)</p>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loading()" class="flex flex-col items-center justify-center py-16 space-y-4">
+      <svg class="animate-spin h-12 w-12 text-primary" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path
+          class="opacity-75"
+          fill="currentColor"
+          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+        ></path>
+      </svg>
+      <p class="text-sm text-greyLight/70">Chargement des rapports...</p>
+    </div>
+
+    <!-- Liste vide -->
+    <div *ngIf="!loading() && rapports.length === 0" class="text-center py-12">
+      <p class="text-greyLight/70">Aucun rapport soumis pour le moment.</p>
+      <p class="text-xs text-greyLight/60 mt-2">Les rapports apparaîtront ici après avoir signalé la fin de vos gardes.</p>
+    </div>
+
+    <!-- Table des rapports -->
+    <div *ngIf="!loading() && rapports.length > 0" class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="text-xs uppercase tracking-wide text-greyLight/70 bg-white/5">
+          <tr>
+            <th class="px-4 py-3 font-medium">Date</th>
+            <th class="px-4 py-3 font-medium">Poste</th>
+            <th class="px-4 py-3 font-medium">Horaire</th>
+            <th class="px-4 py-3 font-medium">État</th>
+            <th class="px-4 py-3 font-medium">Incident</th>
+            <th class="px-4 py-3 font-medium text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let rapport of rapports"
+            class="border-b border-white/5 hover:bg-white/5 transition"
+          >
+            <td class="px-4 py-3 text-greyLight/80">{{ rapport.dateGarde | date:'dd MMM yyyy' }}</td>
+            <td class="px-4 py-3 text-white font-medium">{{ rapport.posteNom }}</td>
+            <td class="px-4 py-3 text-greyLight/80">
+              {{ rapport.heureDebut }} - {{ rapport.heureFinEffective || rapport.heureFin }}
+            </td>
+            <td class="px-4 py-3">
+              <span class="text-[11px] px-3 py-1 rounded-full" [ngClass]="getEtatGardeClass(rapport.etatGarde)">
+                {{ getEtatGardeLabel(rapport.etatGarde) }}
+              </span>
+            </td>
+            <td class="px-4 py-3">
+              <span
+                *ngIf="rapport.signalementIncident"
+                class="text-xs px-2 py-1 rounded-full bg-[#D9534F]/20 text-[#D9534F] border border-[#D9534F]/40"
+              >
+                Oui
+              </span>
+              <span
+                *ngIf="!rapport.signalementIncident"
+                class="text-xs px-2 py-1 rounded-full bg-white/10 text-greyLight/70"
+              >
+                Non
+              </span>
+            </td>
+            <td class="px-4 py-3 text-right">
+              <button
+                class="text-xs text- underline hover:text-primaryDark transition-colors"
+                (click)="openDetail(rapport)"
+              >
+                Voir détails
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Modal détails du rapport -->
+  <div
+    *ngIf="showDetailModal() && selectedRapport"
+    class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4"
+    (click)="closeDetail()"
+  >
+    <div
+      class="bg-navyLight rounded-2xl border border-white/10 shadow-card max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-xs text-greyLight/60 uppercase tracking-[0.3em]">Détails du rapport</p>
+          <h3 class="text-2xl font-semibold text-white">{{ selectedRapport.posteNom }}</h3>
+        </div>
+        <button class="text-greyLight hover:text-white" (click)="closeDetail()">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4 text-sm">
+        <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+          <p class="text-xs text-greyLight/70 mb-1">Date de garde</p>
+          <p class="text-white font-semibold">{{ formatDate(selectedRapport.dateGarde) }}</p>
+        </div>
+        <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+          <p class="text-xs text-greyLight/70 mb-1">Poste</p>
+          <p class="text-white font-semibold">{{ selectedRapport.posteNom }}</p>
+        </div>
+        <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+          <p class="text-xs text-greyLight/70 mb-1">Horaire prévu</p>
+          <p class="text-white font-semibold">{{ selectedRapport.heureDebut }} - {{ selectedRapport.heureFin }}</p>
+        </div>
+        <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+          <p class="text-xs text-greyLight/70 mb-1">Horaire effectif</p>
+          <p class="text-white font-semibold">
+            {{ selectedRapport.heureDebut }} - {{ selectedRapport.heureFinEffective || selectedRapport.heureFin }}
+          </p>
+        </div>
+        <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+          <p class="text-xs text-greyLight/70 mb-1">Chef de poste</p>
+          <p class="text-white font-semibold">{{ selectedRapport.chefPosteNom }}</p>
+        </div>
+        <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+          <p class="text-xs text-greyLight/70 mb-1">État de la garde</p>
+          <span class="text-[11px] px-3 py-1 rounded-full inline-flex" [ngClass]="getEtatGardeClass(selectedRapport.etatGarde)">
+            {{ getEtatGardeLabel(selectedRapport.etatGarde) }}
+          </span>
+        </div>
+      </div>
+
+      <div *ngIf="selectedRapport.signalementIncident" class="bg-[#D9534F]/10 border border-[#D9534F]/30 rounded-xl p-4">
+        <p class="text-sm font-semibold text-[#D9534F] mb-2">⚠️ Incident signalé</p>
+        <p class="text-xs text-greyLight/80">Un incident a été signalé lors de cette garde.</p>
+      </div>
+
+      <div *ngIf="selectedRapport.observations" class="bg-white/5 rounded-xl p-4 border border-white/10 text-sm">
+        <p class="text-xs text-greyLight/70 mb-2 uppercase tracking-wide">Observations</p>
+        <p class="text-greyLight/90 whitespace-pre-wrap">{{ selectedRapport.observations }}</p>
+      </div>
+
+      <div *ngIf="selectedRapport.heureSoumissionRapport" class="bg-white/5 rounded-xl p-3 border border-white/10 text-xs">
+        <p class="text-greyLight/70 mb-1">Heure de soumission du rapport</p>
+        <p class="text-white font-medium">{{ selectedRapport.heureSoumissionRapport }}</p>
+      </div>
+    </div>
+  </div>
+</div>

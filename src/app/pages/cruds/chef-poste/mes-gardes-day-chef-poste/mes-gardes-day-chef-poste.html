@@ -1,0 +1,427 @@
+<div class="p-6 space-y-6 text-greyExtraLight">
+  <!-- Section Chef de Poste -->
+  <section class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-5 shadow-card">
+    <div *ngIf="loading" class="py-8 text-center text-greyLight/70 text-sm">
+      Chargement des données...
+    </div>
+    
+    <div *ngIf="!loading">
+      <div class="mb-4">
+        <p class="text-xs uppercase tracking-[0.3em] text-primary">Chef de poste · Ma garde</p>
+        <h1 class="text-2xl font-semibold text-white">Mon poste : {{ poste }}</h1>
+        <p class="text-sm text-greyLight/70">
+          {{ dateJour | date: 'EEEE d MMMM yyyy' }}
+        </p>
+      </div>
+
+      <div class="bg-navy rounded-xl p-4 border border-white/10 mb-4">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <p class="text-xs text-greyLight/70 mb-1">Statut de ma garde</p>
+            <p class="text-lg font-semibold text-white">{{ statutChefPoste }}</p>
+            <p *ngIf="heureArriveeChefPoste" class="text-xs text-greyLight/70 mt-1">
+              Arrivée : {{ heureArriveeChefPoste }}
+            </p>
+          </div>
+          <span 
+            class="px-3 py-1 rounded-full text-sm font-medium"
+            [ngClass]="getStatutChefPosteColor(statutChefPoste)"
+          >
+            {{ statutChefPoste }}
+          </span>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button
+            *ngIf="statutChefPoste === 'Prévu' || statutChefPoste === 'En retard'"
+            class="px-4 py-2 rounded-md text-sm font-medium text-white bg-[#3BB143] hover:bg-[#3BB143]/80 transition-colors"
+            (click)="signalerPresenceChefPoste()"
+            [disabled]="loadingChefPoste"
+          >
+            <span *ngIf="!loadingChefPoste">✓ Signaler ma présence</span>
+            <span *ngIf="loadingChefPoste" class="flex items-center gap-2">
+              <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              Envoi...
+            </span>
+          </button>
+
+          <button
+            *ngIf="statutChefPoste === 'Prévu'"
+            class="px-4 py-2 rounded-md text-sm font-medium text-white bg-[#F0AD4E] hover:bg-[#F0AD4E]/80 transition-colors"
+            (click)="signalerRetardChefPoste()"
+            [disabled]="loadingChefPoste"
+          >
+            <span *ngIf="!loadingChefPoste">⚠ Signaler mon retard</span>
+            <span *ngIf="loadingChefPoste" class="flex items-center gap-2">
+              <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              Envoi...
+            </span>
+          </button>
+
+          <button
+            *ngIf="statutChefPoste === 'Prévu' || statutChefPoste === 'En retard'"
+            class="px-4 py-2 rounded-md text-sm font-medium text-white bg-[#D9534F] hover:bg-[#D9534F]/80 transition-colors"
+            (click)="signalerAbsenceChefPoste()"
+            [disabled]="loadingChefPoste"
+          >
+            <span *ngIf="!loadingChefPoste">✕ Signaler mon absence</span>
+            <span *ngIf="loadingChefPoste" class="flex items-center gap-2">
+              <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              Envoi...
+            </span>
+          </button>
+
+          <button
+            class="px-4 py-2 rounded-md text-sm font-medium text-white bg-primary hover:bg-primaryDark transition-colors"
+            (click)="openImprevuModal()"
+            [disabled]="loadingChefPoste"
+          >
+            🚨 Signaler un imprévu
+          </button>
+
+          <button
+            *ngIf="statutChefPoste === 'Présent' || statutChefPoste === 'En retard'"
+            class="px-4 py-2 rounded-md text-sm font-medium text-white bg-[#1E3A5F] hover:bg-[#1E3A5F]/80 border border-primary transition-colors"
+            (click)="signalerFinGardeChefPoste()"
+            [disabled]="loadingChefPoste || finGardeNotifiee"
+          >
+            <span *ngIf="!loadingChefPoste && !finGardeNotifiee">🏁 Signaler fin de garde</span>
+            <span *ngIf="loadingChefPoste" class="flex items-center gap-2">
+              <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              Envoi...
+            </span>
+            <span *ngIf="finGardeNotifiee">✓ Fin de garde notifiée</span>
+          </button>
+
+          <button
+            *ngIf="finGardeNotifiee"
+            class="px-4 py-2 rounded-md text-sm font-medium text-white bg-primary hover:bg-primaryDark transition-colors"
+            (click)="openRapportGeneralModal()"
+          >
+            📋 Rapport général
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section Militaires en garde -->
+  <section class="card-section">
+    <header class="section-header mb-4">
+      <div>
+        <h2 class="text-xl font-semibold text-white">Militaires en garde du jour</h2>
+        <p class="text-sm text-greyLight/70">Gérez la présence des militaires sous votre supervision</p>
+      </div>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <span class="pill">Total : {{ gardes.length }}</span>
+        <span class="pill pill-success">Présents : {{ presentCount }}</span>
+        <span class="pill pill-warning">Retards : {{ retardCount }}</span>
+        <span class="pill pill-danger">Absents : {{ absentCount }}</span>
+      </div>
+    </header>
+
+    <div *ngIf="loading" class="py-12 flex items-center justify-center">
+      <div class="flex flex-col items-center gap-3">
+        <svg class="animate-spin h-8 w-8 text-primary" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <p class="text-sm text-greyLight/70">Chargement des gardes...</p>
+      </div>
+    </div>
+
+    <div *ngIf="!loading" class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="text-xs uppercase tracking-wide text-greyLight/70 bg-white/5">
+          <tr>
+            <th class="px-3 py-3">Matricule</th>
+            <th class="px-3 py-3">Nom &amp; Grade</th>
+            <th class="px-3 py-3">Fonction</th>
+            <th class="px-3 py-3">Heure prévue</th>
+            <th class="px-3 py-3">Heure réelle</th>
+            <th class="px-3 py-3">Statut</th>
+            <th class="px-3 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let garde of gardes; trackBy: trackByGarde"
+            class="border-b border-white/5 hover:bg-white/5 transition"
+          >
+            <td class="px-3 py-3">{{ garde.matricule }}</td>
+            <td class="px-3 py-3">
+              <p class="text-white font-semibold">{{ garde.prenom }} {{ garde.nom }}</p>
+              <p class="text-xs text-greyLight/70">{{ garde.grade }}</p>
+            </td>
+            <td class="px-3 py-3">{{ garde.fonctionJour }}</td>
+            <td class="px-3 py-3">{{ garde.heurePrevue }}</td>
+            <td class="px-3 py-3">
+              <input
+                *ngIf="garde.statut === 'Présent' || garde.statut === 'En retard'"
+                type="time"
+                [(ngModel)]="garde.heureArrivee"
+                (change)="updateHeureArrivee(garde)"
+                class="px-2 py-1 rounded bg-navy text-greyExtraLight border border-primaryDark/50 text-xs"
+              />
+              <span *ngIf="garde.statut !== 'Présent' && garde.statut !== 'En retard'">
+                {{ garde.heureArrivee || '—' }}
+              </span>
+            </td>
+            <td class="px-3 py-3">
+              <span class="badge" [ngClass]="statutBadge(garde.statut)">{{ garde.statut }}</span>
+            </td>
+            <td class="px-3 py-3">
+              <div class="flex items-center justify-end gap-2">
+                <button
+                  *ngIf="garde.statut === 'Prévu' || garde.statut === 'En retard'"
+                  class="px-2 py-1 rounded text-xs font-medium text-white bg-[#3BB143] hover:bg-[#3BB143]/80 transition-colors"
+                  (click)="signalerPresenceMilitaire(garde)"
+                  [disabled]="loadingMilitaire === garde.id"
+                  title="Signaler présence"
+                >
+                  <span *ngIf="loadingMilitaire !== garde.id">✓ Présent</span>
+                  <span *ngIf="loadingMilitaire === garde.id" class="flex items-center gap-1">
+                    <svg class="animate-spin h-3 w-3" fill="none" viewBox="0 0 24 24">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                  </span>
+                </button>
+                <button
+                  *ngIf="garde.statut === 'Prévu'"
+                  class="px-2 py-1 rounded text-xs font-medium text-white bg-[#F0AD4E] hover:bg-[#F0AD4E]/80 transition-colors"
+                  (click)="signalerRetardMilitaire(garde)"
+                  [disabled]="loadingMilitaire === garde.id"
+                  title="Signaler retard"
+                >
+                  <span *ngIf="loadingMilitaire !== garde.id">⚠ Retard</span>
+                  <span *ngIf="loadingMilitaire === garde.id" class="flex items-center gap-1">
+                    <svg class="animate-spin h-3 w-3" fill="none" viewBox="0 0 24 24">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                  </span>
+                </button>
+                <button
+                  *ngIf="garde.statut === 'Prévu' || garde.statut === 'En retard'"
+                  class="px-2 py-1 rounded text-xs font-medium text-white bg-[#D9534F] hover:bg-[#D9534F]/80 transition-colors"
+                  (click)="signalerAbsenceMilitaire(garde)"
+                  [disabled]="loadingMilitaire === garde.id"
+                  title="Signaler absence"
+                >
+                  <span *ngIf="loadingMilitaire !== garde.id">✕ Absent</span>
+                  <span *ngIf="loadingMilitaire === garde.id" class="flex items-center gap-1">
+                    <svg class="animate-spin h-3 w-3" fill="none" viewBox="0 0 24 24">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                  </span>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="gardes.length === 0">
+            <td colspan="7" class="px-3 py-6 text-center text-xs text-greyLight/70">
+              Aucun militaire en garde aujourd'hui.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Modal Imprévu -->
+  <div
+    *ngIf="showImprevuModal"
+    class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+    (click)="closeImprevuModal()"
+  >
+    <div
+      class="bg-navyLight rounded-xl border border-primaryDark/50 shadow-xl p-6 max-w-2xl w-full mx-4"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold text-greyExtraLight">Signaler un imprévu</h3>
+        <button
+          type="button"
+          (click)="closeImprevuModal()"
+          class="text-greyLight hover:text-greyExtraLight transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-greyLight/70 mb-1">Type d'imprévu <span class="text-[#D9534F]">*</span></label>
+          <select
+            [(ngModel)]="imprevuData.type"
+            class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary"
+          >
+            <option value="">Sélectionner un type</option>
+            <option value="Absence militaire">Absence militaire</option>
+            <option value="Retard important">Retard important</option>
+            <option value="Problème matériel">Problème matériel</option>
+            <option value="Incident sécurité">Incident sécurité</option>
+            <option value="Problème technique">Problème technique</option>
+            <option value="Autre">Autre</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs text-greyLight/70 mb-1">Description <span class="text-[#D9534F]">*</span></label>
+          <textarea
+            [(ngModel)]="imprevuData.description"
+            rows="4"
+            placeholder="Décrivez l'imprévu en détail..."
+            class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+            required
+          ></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs text-greyLight/70 mb-1">Urgence</label>
+          <select
+            [(ngModel)]="imprevuData.urgence"
+            class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary"
+          >
+            <option value="normale">Normale</option>
+            <option value="elevee">Élevée</option>
+            <option value="critique">Critique</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 mt-6">
+        <button
+          type="button"
+          (click)="closeImprevuModal()"
+          class="px-4 py-2 rounded-md text-sm text-greyExtraLight bg-navy hover:bg-navy/80 transition-colors"
+        >
+          Annuler
+        </button>
+        <button
+          type="button"
+          (click)="envoyerImprevu()"
+          [disabled]="!imprevuData.type || !imprevuData.description || loadingImprevu"
+          class="px-4 py-2 rounded-md text-sm text-white bg-[#D9534F] hover:bg-[#D9534F]/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        >
+          <span *ngIf="!loadingImprevu">Envoyer la notification</span>
+          <span *ngIf="loadingImprevu" class="flex items-center gap-2">
+            <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            Envoi...
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Rapport Général -->
+  <div
+    *ngIf="showRapportGeneralModal"
+    class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+    (click)="closeRapportGeneralModal()"
+  >
+    <div
+      class="bg-navyLight rounded-xl border border-primaryDark/50 shadow-xl p-6 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold text-greyExtraLight">Rapport général de garde</h3>
+        <button
+          type="button"
+          (click)="closeRapportGeneralModal()"
+          class="text-greyLight hover:text-greyExtraLight transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div class="bg-navy rounded-lg p-4 border border-primaryDark/30">
+          <h4 class="text-sm font-semibold text-greyExtraLight mb-3">Informations de la garde</h4>
+          <div class="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <p class="text-xs text-greyLight/70 mb-1">Poste</p>
+              <p class="text-white font-medium">{{ poste }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70 mb-1">Date</p>
+              <p class="text-white font-medium">{{ dateJour | date:'dd/MM/yyyy' }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70 mb-1">Effectif prévu</p>
+              <p class="text-white font-medium">{{ effectifPrevu }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70 mb-1">Présents</p>
+              <p class="text-white font-medium">{{ presentCount }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70 mb-1">Retards</p>
+              <p class="text-white font-medium">{{ retardCount }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70 mb-1">Absents</p>
+              <p class="text-white font-medium">{{ absentCount }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-greyLight/70 mb-1">Observations générales</label>
+          <textarea
+            [(ngModel)]="rapportGeneralData.observations"
+            rows="5"
+            placeholder="Ajoutez vos observations sur la garde..."
+            class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 mt-6">
+        <button
+          type="button"
+          (click)="closeRapportGeneralModal()"
+          class="px-4 py-2 rounded-md text-sm text-greyExtraLight bg-navy hover:bg-navy/80 transition-colors"
+        >
+          Annuler
+        </button>
+        <button
+          type="button"
+          (click)="envoyerRapportGeneral()"
+          [disabled]="loadingRapportGeneral"
+          class="px-4 py-2 rounded-md text-sm text-white bg-primary hover:bg-primaryDark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        >
+          <span *ngIf="!loadingRapportGeneral">Envoyer le rapport</span>
+          <span *ngIf="loadingRapportGeneral" class="flex items-center gap-2">
+            <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            Envoi...
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

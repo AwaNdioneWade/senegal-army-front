@@ -1,0 +1,83 @@
+<div class="min-h-screen bg-navy text-white flex">
+
+  <main class="flex-1 p-6 h-screen overflow-y-auto bg-navyLight">
+    <div class="mb-6">
+      <h1 class="text-2xl font-semibold">Dashboard</h1>
+      <p class="text-gray-300">Section: {{ activeKey() }}</p>
+    </div>
+
+      <div class="">
+      <!-- Placeholder dynamique par section -->
+        <div class="bg-navyLight rounded-xl p-5 border border-primaryDark/30 shadow-card">
+        <ng-container [ngSwitch]="activeKey()">
+          <!-- ADMIN -->
+          <ng-container *ngSwitchCase="'militaires'">
+            <app-militaires-admin *ngIf="role === 'admin'"></app-militaires-admin>
+            <div *ngIf="role !== 'admin'">Accès réservé à l’administrateur.</div>
+          </ng-container>
+          <div *ngSwitchCase="'chefs'">
+            <app-chef-poste-admin *ngIf="role === 'admin'"></app-chef-poste-admin>
+            <div *ngIf="role !== 'admin'">Accès réservé à l’administrateur.</div>
+          </div>
+          <div *ngSwitchCase="'postes'">
+            <app-postes-admin *ngIf="role === 'admin'"></app-postes-admin>
+            <div *ngIf="role !== 'admin'">Accès réservé à l'administrateur.</div>
+          </div>
+          <div *ngSwitchCase="'historique'">
+            <app-historique-admin *ngIf="role === 'admin'"></app-historique-admin>
+            <div *ngIf="role !== 'admin'">Accès réservé à l'administrateur.</div>
+          </div>
+          <div *ngSwitchCase="'notifications'">
+            <app-notifications-admin *ngIf="role === 'admin'"></app-notifications-admin>
+            <div *ngIf="role !== 'admin'">Accès réservé à l'administrateur.</div>
+          </div>
+          <div *ngSwitchCase="'rapports-militaires'">
+            <app-rapports-militaires-admin *ngIf="role === 'admin'"></app-rapports-militaires-admin>
+            <app-rapports-militaires-chef-poste *ngIf="role === 'chef-poste'"></app-rapports-militaires-chef-poste>
+            <div *ngIf="role !== 'admin' && role !== 'chef-poste'">Accès réservé à l'administrateur ou au chef de poste.</div>
+          </div>
+          <div *ngSwitchCase="'parametres'">Paramètres généraux (horaires, règles de pointage)</div>
+
+          <!-- CHEF DE POSTE -->
+          <div *ngSwitchCase="'gardes-jour'">
+            <app-mes-gardes-day-chef-poste *ngIf="role === 'chef-poste'"></app-mes-gardes-day-chef-poste>
+            <div *ngIf="role !== 'chef-poste'">Accès réservé à l'chef de poste.</div>
+          </div>
+          <div *ngSwitchCase="'pointage'">
+            <app-pointage *ngIf="role === 'chef-poste'"></app-pointage>
+            <div *ngIf="role !== 'chef-poste'">Accès réservé à l'chef de poste.</div>
+          </div>
+          <div *ngSwitchCase="'notif-militaires'">
+            <app-notifications-chef-poste *ngIf="role === 'chef-poste'"></app-notifications-chef-poste>
+            <div *ngIf="role !== 'chef-poste'">Accès réservé à l'chef de poste.</div>
+          </div>
+          <div *ngSwitchCase="'historique-local'">
+            <app-historique-local-chef-poste *ngIf="role === 'chef-poste'"></app-historique-local-chef-poste>
+            <div *ngIf="role !== 'chef-poste'">Accès réservé à l'chef de poste.</div>
+          </div>
+
+          <!-- MILITAIRE -->
+          <div *ngSwitchCase="'mes-gardes'">
+            <app-mes-gardes-militaire *ngIf="role === 'militaire'"></app-mes-gardes-militaire>
+            <div *ngIf="role !== 'militaire'">Accès réservé à l'militaire.</div>
+          </div>
+          <div *ngSwitchCase="'mes-rapports'">
+            <app-mes-rapports-militaire *ngIf="role === 'militaire'"></app-mes-rapports-militaire>
+            <div *ngIf="role !== 'militaire'">Accès réservé à l'militaire.</div>
+          </div>
+          <div *ngSwitchCase="'notifications'">
+            <app-notifications-militaire *ngIf="role === 'militaire'"></app-notifications-militaire>
+            <div *ngIf="role !== 'militaire'">Accès réservé à l'militaire.</div>
+          </div>
+          <div *ngSwitchCase="'profil'">
+            <app-profil-militaire *ngIf="role === 'militaire'"></app-profil-militaire>
+            <div *ngIf="role !== 'militaire'">Accès réservé à l'militaire.</div>
+          </div>
+
+          <div *ngSwitchDefault>Sélectionnez une section dans la barre latérale</div>
+        </ng-container>
+      </div>
+
+    </div>
+  </main>
+</div>

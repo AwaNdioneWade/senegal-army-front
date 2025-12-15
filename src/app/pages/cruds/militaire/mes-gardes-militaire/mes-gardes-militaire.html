@@ -1,0 +1,853 @@
+<div class="p-6 space-y-6 text-greyExtraLight">
+  <!-- Toast -->
+  <div *ngIf="toastMessage()" class="fixed top-4 right-4 z-50 animate-slide-in-right">
+    <div
+      class="px-4 py-3 rounded-lg shadow-lg text-white min-w-[300px] max-w-[500px] flex items-center gap-3"
+      [ngClass]="{
+        'bg-[#3BB143]': toastType() === 'success',
+        'bg-[#D9534F]': toastType() === 'error',
+        'bg-[#F0AD4E]': toastType() === 'warning'
+      }"
+    >
+      <div class="flex-shrink-0">
+        <svg
+          *ngIf="toastType() === 'success'"
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+        </svg>
+        <svg
+          *ngIf="toastType() === 'error'"
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+        <svg
+          *ngIf="toastType() === 'warning'"
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <p class="flex-1 text-sm font-medium">{{ toastMessage() }}</p>
+      <button
+        type="button"
+        (click)="toastMessage.set(null)"
+        class="flex-shrink-0 text-white/80 hover:text-white transition-colors"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+    <div class="space-y-3">
+      <p class="text-xs uppercase tracking-[0.35em] text-primary">Espace militaire</p>
+      <h1 class="text-3xl font-semibold text-white">Mes gardes</h1>
+      <p class="text-sm text-greyLight/80 max-w-2xl">
+        Consultez rapidement votre garde du jour, préparez vos prochaines affectations et gardez un œil sur votre
+        historique ainsi que les remarques officielles des chefs de poste.
+      </p>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <span class="px-3 py-1 rounded-full border border-primary/30 text-greyLight">Planning sécurisé</span>
+        <span class="px-3 py-1 rounded-full border border-[#4B80FF]/40 text-[#4B80FF]">Notifications officielles</span>
+        <span class="px-3 py-1 rounded-full border border-[#3BB143]/40 text-[#3BB143]">Statuts en temps réel</span>
+      </div>
+    </div>
+    <div class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-4 w-full md:w-[320px] shadow-card space-y-2 text-sm">
+      <div class="flex items-center justify-between">
+        <span class="text-greyLight/70">Prochaine garde</span>
+        <span class="text-xs px-2 py-0.5 rounded-full bg-white/5 border border-white/10">{{ totalUpcoming }} à venir</span>
+      </div>
+      <p class="text-white font-semibold">{{ nextGuardLabel }}</p>
+      <div class="h-1 bg-white/10 rounded-full overflow-hidden">
+        <div class="h-full bg-primary" style="width: 65%"></div>
+      </div>
+      <p class="text-xs text-greyLight/60">
+        Rappel automatique envoyé 60 et 30 minutes avant la prise de poste.
+      </p>
+    </div>
+  </div>
+
+  <div class="grid lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 space-y-6">
+      <!-- Section garde du jour -->
+      <section class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-5 shadow-card space-y-4">
+        <!-- Loader pour garde du jour -->
+        <div *ngIf="loadingGardes()" class="flex flex-col items-center justify-center py-16 space-y-4">
+          <svg class="animate-spin h-12 w-12 text-primary" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path
+              class="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            ></path>
+          </svg>
+          <p class="text-sm text-greyLight/70">Chargement de la garde du jour...</p>
+        </div>
+
+        <div *ngIf="!loadingGardes()">
+          <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p class="text-xs uppercase tracking-[0.2em] text-greyLight/60">Garde du jour</p>
+              <h2 class="text-2xl font-semibold text-white">{{ todayGuard.poste }}</h2>
+              <p class="text-sm text-greyLight/70">Chef de poste : {{ todayGuard.chefPoste }}</p>
+            </div>
+            <span class="text-[11px] px-3 py-1 rounded-full" [ngClass]="statusClass(todayGuard.statut)">
+              {{ todayGuard.statut }}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+          <div class="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p class="text-xs text-greyLight/70 mb-1">Jour</p>
+            <p class="text-white font-semibold">{{ todayGuard.date | date: 'EEEE d MMMM' }}</p>
+          </div>
+          <div class="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p class="text-xs text-greyLight/70 mb-1">Heure début</p>
+            <p class="text-white font-semibold">{{ todayGuard.heureDebut }}</p>
+          </div>
+          <div class="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p class="text-xs text-greyLight/70 mb-1">Heure fin</p>
+            <p class="text-white font-semibold">{{ todayGuard.heureFin }}</p>
+          </div>
+          <div class="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p class="text-xs text-greyLight/70 mb-1">Position</p>
+            <p class="text-white font-semibold">{{ todayGuard.position }}</p>
+          </div>
+          </div>
+
+          <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div class="text-xs text-greyLight/70">
+            <p>• Statut mis à jour par votre chef de poste</p>
+            <p>• Historique des notifications : {{ todayGuard.notifications?.length || 0 }}</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="px-4 py-2 rounded-lg bg-primary hover:bg-primaryDark text-sm font-semibold"
+              (click)="openDetails(todayGuard)"
+            >
+              Voir les détails
+            </button>
+            <button 
+              type="button" 
+              class="px-4 py-2 rounded-lg bg-[#3BB143] hover:bg-[#3BB143]/80 text-white text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              (click)="openFinGardeModal()"
+              [disabled]="rapportSoumis() || loadingFinGarde()"
+              *ngIf="todayGuard.statut === 'En poste' || todayGuard.statut === 'Prévue'"
+            >
+              <svg
+                *ngIf="loadingFinGarde()"
+                class="animate-spin h-4 w-4 text-white"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path
+                  class="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                ></path>
+              </svg>
+              <span *ngIf="!loadingFinGarde()">✓</span>
+              <span>{{ loadingFinGarde() ? 'Envoi...' : 'Signaler fin de garde' }}</span>
+            </button>
+            <button 
+              type="button" 
+              class="px-4 py-2 rounded-lg bg-[#F0AD4E] hover:bg-[#F0AD4E]/80 text-white text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              (click)="openImprevuModal()"
+              [disabled]="rapportSoumis() || loadingImprevu()"
+              *ngIf="todayGuard.statut === 'En poste' || todayGuard.statut === 'Prévue'"
+            >
+              <svg
+                *ngIf="loadingImprevu()"
+                class="animate-spin h-4 w-4 text-white"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path
+                  class="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                ></path>
+              </svg>
+              <span *ngIf="!loadingImprevu()">⚠️</span>
+              <span>{{ loadingImprevu() ? 'Envoi...' : 'Signaler un imprévu' }}</span>
+            </button>
+            <button type="button" class="px-4 py-2 rounded-lg border border-white/20 text-sm">
+              Consulter les rappels
+            </button>
+          </div>
+          </div>
+
+          <div class="grid gap-4 lg:grid-cols-2">
+          <div class="bg-navy rounded-xl p-4 border border-white/10">
+            <p class="text-xs text-greyLight/60 mb-2">Notifications liées</p>
+            <div class="flex flex-wrap gap-2 text-xs">
+              <span
+                *ngFor="let note of todayGuard.notifications"
+                class="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-greyLight/90"
+              >
+                {{ note }}
+              </span>
+            </div>
+          </div>
+
+          <div class="bg-navy rounded-xl p-4 border border-white/10 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-xs text-greyLight/60 uppercase tracking-[0.3em]">Informer mon chef</p>
+                <p class="text-sm text-white font-semibold">Signalement rapide</p>
+              </div>
+              <span class="text-[11px] text-greyLight/70" *ngIf="!rapportSoumis()">Temps réel</span>
+              <span class="text-[11px] text-greyLight/70 italic" *ngIf="rapportSoumis()">Rapport soumis</span>
+            </div>
+
+            <!-- Message si rapport déjà soumis -->
+            <div *ngIf="rapportSoumis()" class="bg-[#F0AD4E]/10 border border-[#F0AD4E]/30 rounded-lg p-3">
+              <p class="text-xs text-greyLight/80">
+                ⚠️ Le rapport de fin de garde a déjà été soumis. Vous ne pouvez plus faire de signalements sur cette garde.
+              </p>
+            </div>
+
+            <div class="flex flex-col gap-2" [class.opacity-50]="rapportSoumis()">
+              <button
+                type="button"
+                class="w-full px-4 py-3 rounded-lg bg-[#3BB143]/15 hover:bg-[#3BB143]/25 border border-[#3BB143]/30 text-[#3BB143] font-semibold text-sm transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                (click)="sendGuardSignal('presence')"
+                [disabled]="rapportSoumis() || loadingSignalementPresence() || loadingSignalementRetard() || loadingSignalementAbsent() || !canSignal('presence')"
+              >
+                <svg
+                  *ngIf="loadingSignalementPresence()"
+                  class="animate-spin h-4 w-4 text-[#3BB143]"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path
+                    class="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  ></path>
+                </svg>
+                <span>{{ loadingSignalementPresence() ? 'Envoi...' : 'Présent' }}</span>
+              </button>
+              <button
+                type="button"
+                class="w-full px-4 py-3 rounded-lg bg-[#F0AD4E]/15 hover:bg-[#F0AD4E]/25 border border-[#F0AD4E]/30 text-[#F0AD4E] font-semibold text-sm transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                (click)="sendGuardSignal('retard')"
+                [disabled]="rapportSoumis() || loadingSignalementPresence() || loadingSignalementRetard() || loadingSignalementAbsent() || !canSignal('retard')"
+              >
+                <svg
+                  *ngIf="loadingSignalementRetard()"
+                  class="animate-spin h-4 w-4 text-[#F0AD4E]"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path
+                    class="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  ></path>
+                </svg>
+                <span>{{ loadingSignalementRetard() ? 'Envoi...' : 'Retard' }}</span>
+              </button>
+              <button
+                type="button"
+                class="w-full px-4 py-3 rounded-lg bg-[#D9534F]/15 hover:bg-[#D9534F]/25 border border-[#D9534F]/30 text-[#D9534F] font-semibold text-sm transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                (click)="sendGuardSignal('absent')"
+                [disabled]="rapportSoumis() || loadingSignalementPresence() || loadingSignalementRetard() || loadingSignalementAbsent() || !canSignal('absent')"
+              >
+                <svg
+                  *ngIf="loadingSignalementAbsent()"
+                  class="animate-spin h-4 w-4 text-[#D9534F]"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path
+                    class="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  ></path>
+                </svg>
+                <span>{{ loadingSignalementAbsent() ? 'Envoi...' : 'Absent' }}</span>
+              </button>
+            </div>
+
+          </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Gardes à venir -->
+      <section class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-5 shadow-card space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-xl font-semibold text-white">Gardes à venir</h3>
+            <p class="text-xs text-greyLight/70">Toujours affichées par ordre chronologique</p>
+          </div>
+          <span class="text-xs text-greyLight/70">{{ totalUpcoming }} gardes programmées</span>
+        </div>
+        
+        <!-- Loader pour gardes à venir -->
+        <div *ngIf="loadingGardes()" class="flex flex-col items-center justify-center py-12 space-y-4">
+          <svg class="animate-spin h-10 w-10 text-primary" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path
+              class="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            ></path>
+          </svg>
+          <p class="text-sm text-greyLight/70">Chargement des gardes à venir...</p>
+        </div>
+
+        <div *ngIf="!loadingGardes()">
+          <div *ngIf="upcomingGuards.length === 0" class="text-center py-12">
+            <p class="text-greyLight/70">Aucune garde à venir pour le moment.</p>
+          </div>
+          <div *ngIf="upcomingGuards.length > 0" class="bg-white/5 rounded-xl border border-white/5">
+            <div class="grid grid-cols-5 text-xs uppercase tracking-wide text-greyLight/60 px-4 py-2">
+              <span>Poste</span>
+              <span>Date</span>
+              <span>Horaire</span>
+              <span>Chef de poste</span>
+              <span class="text-right">Action</span>
+            </div>
+            <div
+              *ngFor="let guard of upcomingGuards; trackBy: trackByGuard"
+              class="grid grid-cols-5 items-center px-4 py-3 border-t border-white/5 text-sm text-greyLight/90"
+            >
+              <span class="font-medium text-white">{{ guard.poste }}</span>
+              <span>{{ guard.date | date: 'dd MMM' }}</span>
+              <span>{{ guard.heureDebut }} - {{ guard.heureFin }}</span>
+              <span>{{ guard.chefPoste }}</span>
+              <span class="text-right">
+                <button class="text-primary text-xs underline" (click)="openDetails(guard)">Détails</button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Historique -->
+      <section class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-5 shadow-card space-y-4">
+        <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h3 class="text-xl font-semibold text-white">Historique des gardes</h3>
+            <p class="text-xs text-greyLight/70">Références officielles · non modifiables</p>
+          </div>
+          <div class="flex gap-3 text-xs text-greyLight/70">
+            <span>Présent : {{ historySummary.present }}</span>
+            <span>Retard : {{ historySummary.retard }}</span>
+            <span>Absent : {{ historySummary.absent }}</span>
+          </div>
+        </div>
+        
+        <!-- Loader pour historique -->
+        <div *ngIf="loadingGardes()" class="flex flex-col items-center justify-center py-12 space-y-4">
+          <svg class="animate-spin h-10 w-10 text-primary" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path
+              class="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            ></path>
+          </svg>
+          <p class="text-sm text-greyLight/70">Chargement de l'historique...</p>
+        </div>
+
+        <div *ngIf="!loadingGardes()">
+          <div *ngIf="historyGuards.length === 0" class="text-center py-12">
+            <p class="text-greyLight/70">Aucun historique de garde pour le moment.</p>
+          </div>
+          <div *ngIf="historyGuards.length > 0" class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase tracking-wide text-greyLight/70 bg-white/5">
+                <tr>
+                  <th class="px-4 py-2 font-medium">Date</th>
+                  <th class="px-4 py-2 font-medium">Poste</th>
+                  <th class="px-4 py-2 font-medium">Horaire</th>
+                  <th class="px-4 py-2 font-medium">Chef</th>
+                  <th class="px-4 py-2 font-medium">Statut final</th>
+                  <th class="px-4 py-2 font-medium">Remarque</th>
+                  <th class="px-4 py-2 font-medium text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  *ngFor="let guard of historyGuards; trackBy: trackByGuard"
+                  class="border-b border-white/5 hover:bg-white/5 transition"
+                >
+                  <td class="px-4 py-3 text-greyLight/80">{{ guard.date | date: 'dd MMM yyyy' }}</td>
+                  <td class="px-4 py-3 text-white font-medium">{{ guard.poste }}</td>
+                  <td class="px-4 py-3 text-greyLight/80">{{ guard.heureDebut }} - {{ guard.heureFin }}</td>
+                  <td class="px-4 py-3 text-greyLight/80">{{ guard.chefPoste }}</td>
+                  <td class="px-4 py-3">
+                    <span class="text-[11px] px-3 py-1 rounded-full" [ngClass]="statusClass(guard.statutFinal)">
+                      {{ guard.statutFinal }}
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 text-xs text-greyLight/70">
+                    {{ guard.remarque || 'Aucune remarque' }}
+                  </td>
+                  <td class="px-4 py-3 text-right">
+                    <button class="text-xs text-primary underline" (click)="openDetails(guard)">Détails</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Aside -->
+    <div class="space-y-6">
+      <section class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-5 shadow-card space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-semibold text-white">Notifications récentes</h3>
+          <span class="text-xs text-greyLight/70">{{ notifications.length }} messages</span>
+        </div>
+        
+        <!-- Loader pour notifications -->
+        <div *ngIf="loadingNotifications()" class="flex flex-col items-center justify-center py-12 space-y-4">
+          <svg class="animate-spin h-10 w-10 text-primary" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path
+              class="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            ></path>
+          </svg>
+          <p class="text-sm text-greyLight/70">Chargement des notifications...</p>
+        </div>
+
+        <div *ngIf="!loadingNotifications()">
+          <div *ngIf="notifications.length === 0" class="text-center py-12">
+            <p class="text-greyLight/70">Aucune notification pour le moment.</p>
+          </div>
+          <div *ngIf="notifications.length > 0" class="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+            <div
+              *ngFor="let notif of notifications; trackBy: trackByNotification"
+              class="bg-white/5 border border-white/10 rounded-xl p-3 space-y-2"
+            >
+              <div class="flex items-center justify-between text-xs">
+                <span class="px-2 py-0.5 rounded-full" [ngClass]="notificationBadge(notif.type)">
+                  {{ notif.type }}
+                </span>
+                <span class="text-greyLight/60">{{ notif.time }}</span>
+              </div>
+              <p class="text-sm text-white font-medium">{{ notif.title }}</p>
+              <p class="text-xs text-greyLight/80">{{ notif.message }}</p>
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] text-greyLight/70">
+                  {{ notif.seen ? 'Vu' : 'À confirmer' }}
+                </span>
+                <button
+                  class="text-xs text-primary underline disabled:text-greyLight/60"
+                  (click)="markNotificationSeen(notif)"
+                  [disabled]="notif.seen"
+                >
+                  Marquer comme vu
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-5 shadow-card space-y-4 text-sm">
+        <h3 class="text-lg font-semibold text-white">Rappels importants</h3>
+        <ul class="space-y-3 text-greyLight/80">
+          <li class="flex gap-3">
+            <span class="w-2 h-2 rounded-full bg-[#3BB143] mt-1.5"></span>
+            Seul le chef de poste valide votre présence. Les statuts affichés sont officiels.
+          </li>
+          <li class="flex gap-3">
+            <span class="w-2 h-2 rounded-full bg-[#F0AD4E] mt-1.5"></span>
+            Les gardes ne sont pas modifiables depuis cet écran. Contactez votre hiérarchie en cas de conflit.
+          </li>
+          <li class="flex gap-3">
+            <span class="w-2 h-2 rounded-full bg-[#4B80FF] mt-1.5"></span>
+            Vous recevez une notification automatique 60 min et 30 min avant chaque prise de poste.
+          </li>
+          <li class="flex gap-3">
+            <span class="w-2 h-2 rounded-full bg-[#D9534F] mt-1.5"></span>
+            Les remarques d’incident restent visibles dans l’historique pour assurer la traçabilité.
+          </li>
+        </ul>
+      </section>
+
+      <section class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-5 shadow-card space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-semibold text-white">Historique des signalements</h3>
+          <span class="text-xs text-greyLight/70">{{ guardSignalHistory.length }} envois</span>
+        </div>
+        <div class="space-y-3" *ngIf="guardSignalHistory.length; else noSignalHistory">
+          <div
+            *ngFor="let signal of guardSignalHistory; trackBy: trackBySignal"
+            class="signal-history-item border border-white/10 rounded-xl p-3"
+          >
+            <div class="flex items-center justify-between text-xs text-greyLight/70">
+              <span>{{ signal.timestamp | date: 'dd MMM · HH:mm' }}</span>
+              <span class="px-2 py-0.5 rounded-full border border-white/10 text-greyLight/80">{{ signal.status }}</span>
+            </div>
+            <p class="text-sm text-white font-semibold mt-1">{{ signal.label }}</p>
+            <p class="text-xs text-greyLight/80">{{ signal.message }}</p>
+          </div>
+        </div>
+        <ng-template #noSignalHistory>
+          <p class="text-xs text-greyLight/70">Aucun signalement envoyé pour l’instant.</p>
+        </ng-template>
+      </section>
+    </div>
+  </div>
+
+  <!-- Modal détails -->
+  <div
+    *ngIf="showDetailModal && selectedGuard"
+    class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4"
+    (click)="closeDetails()"
+  >
+    <div
+      class="bg-navyLight rounded-2xl border border-white/10 shadow-card max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-xs text-greyLight/60 uppercase tracking-[0.3em]">Détails de garde</p>
+          <h3 class="text-2xl font-semibold text-white">{{ selectedGuard.poste }}</h3>
+        </div>
+        <button class="text-greyLight hover:text-white" (click)="closeDetails()">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4 text-sm">
+        <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+          <p class="text-xs text-greyLight/70 mb-1">Date</p>
+          <p class="text-white font-semibold">{{ selectedGuard.date | date: 'EEEE d MMMM yyyy' }}</p>
+        </div>
+        <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+          <p class="text-xs text-greyLight/70 mb-1">Horaire</p>
+          <p class="text-white font-semibold">
+            {{ selectedGuard.heureDebut }} - {{ selectedGuard.heureFin }}
+          </p>
+        </div>
+        <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+          <p class="text-xs text-greyLight/70 mb-1">Chef de poste</p>
+          <p class="text-white font-semibold">{{ selectedGuard.chefPoste }}</p>
+        </div>
+        <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+          <p class="text-xs text-greyLight/70 mb-1">Statut</p>
+          <span class="text-[11px] px-3 py-1 rounded-full inline-flex" [ngClass]="statusClass(selectedGuard.statut)">
+            {{ selectedGuard.statut }}
+          </span>
+        </div>
+      </div>
+
+      <div *ngIf="selectedGuard.remarque" class="bg-white/5 rounded-xl p-4 border border-white/10 text-sm">
+        <p class="text-xs text-greyLight/70 mb-1">Remarque officielle</p>
+        <p class="text-greyLight/90">{{ selectedGuard.remarque }}</p>
+      </div>
+
+      <div *ngIf="selectedGuard.notifications?.length" class="bg-white/5 rounded-xl p-4 border border-white/10 text-sm">
+        <p class="text-xs text-greyLight/70 mb-2">Notifications associées</p>
+        <ul class="list-disc list-inside space-y-1 text-greyLight/90">
+          <li *ngFor="let note of selectedGuard.notifications">{{ note }}</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal signaler fin de garde -->
+  <div
+    *ngIf="showFinGardeModal"
+    class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 overflow-y-auto"
+    (click)="closeFinGardeModal()"
+  >
+    <div
+      class="bg-navyLight rounded-2xl border border-white/10 shadow-card max-w-3xl w-full p-6 space-y-6 my-8"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-xl font-semibold text-white">Rapport de fin de garde</h3>
+          <p class="text-xs text-greyLight/70 mt-1">Déclarez ce qui s'est passé pendant votre garde</p>
+        </div>
+        <button class="text-greyLight hover:text-white" (click)="closeFinGardeModal()">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-6 max-h-[70vh] overflow-y-auto pr-2">
+        <!-- Informations auto-remplies -->
+        <div class="bg-white/5 rounded-xl p-4 border border-white/10 space-y-3">
+          <h4 class="text-sm font-semibold text-white">Informations de la garde</h4>
+          <div class="grid grid-cols-2 gap-4 text-sm">
+            <div>
+              <p class="text-xs text-greyLight/70 mb-1">Poste de garde</p>
+              <p class="text-white font-medium">{{ todayGuard.poste }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70 mb-1">Date et heure de début de garde</p>
+              <p class="text-white font-medium">{{ todayGuard.date | date:'dd/MM/yyyy' }} à {{ todayGuard.heureDebut }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70 mb-1">Date et heure de signalement du début</p>
+              <p class="text-white font-medium">
+                <span *ngIf="todayGuard.heureSignalementDebut">
+                  {{ todayGuard.date | date:'dd/MM/yyyy' }} à {{ todayGuard.heureSignalementDebut }}
+                </span>
+                <span *ngIf="!todayGuard.heureSignalementDebut" class="text-greyLight/60 italic">
+                  Non signalé
+                </span>
+              </p>
+              <!-- Afficher tous les signalements effectués -->
+              <div *ngIf="todayGuard.signalements && todayGuard.signalements.length > 0" class="mt-2 space-y-1">
+                <p class="text-xs text-greyLight/70">Signalements effectués :</p>
+                <div class="flex flex-wrap gap-2">
+                  <span
+                    *ngFor="let signalement of todayGuard.signalements"
+                    class="text-xs px-2 py-1 rounded-full"
+                    [ngClass]="{
+                      'bg-[#3BB143]/20 text-[#3BB143] border border-[#3BB143]/40': signalement.type === 'presence',
+                      'bg-[#F0AD4E]/20 text-[#F0AD4E] border border-[#F0AD4E]/40': signalement.type === 'retard',
+                      'bg-[#D9534F]/20 text-[#D9534F] border border-[#D9534F]/40': signalement.type === 'absent'
+                    }"
+                  >
+                    {{ signalement.type === 'presence' ? 'Présent' : signalement.type === 'retard' ? 'Retard' : 'Absent' }} à {{ signalement.heure }}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <p class="text-xs text-greyLight/70 mb-1">Date et heure de fin de signalement</p>
+              <p class="text-white font-medium">{{ todayGuard.date | date:'dd/MM/yyyy' }} à {{ finGardeHeure || '--:--' }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Heure de fin effective -->
+        <div>
+          <label class="block text-xs text-greyLight mb-1">Date et heure de fin de garde <span class="text-[#D9534F]">*</span></label>
+          <input
+            type="time"
+            [(ngModel)]="finGardeHeure"
+            class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+            required
+          />
+          <p class="text-xs text-greyLight/60 mt-1">L'heure actuelle est pré-remplie, vous pouvez la modifier si nécessaire.</p>
+        </div>
+
+        <!-- État de la garde -->
+        <div>
+          <label class="block text-xs text-greyLight mb-1">État de la garde <span class="text-[#D9534F]">*</span></label>
+          <select
+            [(ngModel)]="rapportEtatGarde"
+            class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+            required
+          >
+            <option value="normale">Normale</option>
+            <option value="incident_mineur">Incident mineur</option>
+            <option value="incident_grave">Incident grave</option>
+          </select>
+        </div>
+
+        <!-- Observations -->
+        <div>
+          <label class="block text-xs text-greyLight mb-1">Observations du militaire</label>
+          <textarea
+            [(ngModel)]="rapportObservations"
+            rows="4"
+            placeholder="Décrivez ce qui s'est passé pendant votre garde..."
+            class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary resize-none placeholder-gray-500"
+          ></textarea>
+        </div>
+
+        <!-- Signalement d'incident -->
+        <div>
+          <label class="block text-xs text-greyLight mb-1">Signalement d'incident <span class="text-[#D9534F]">*</span></label>
+          <div class="flex gap-4">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input
+                type="radio"
+                [(ngModel)]="rapportSignalementIncident"
+                value="non"
+                class="w-4 h-4 text-primary bg-navy border-primaryDark/50 focus:ring-primary"
+              />
+              <span class="text-sm text-greyExtraLight">Non</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input
+                type="radio"
+                [(ngModel)]="rapportSignalementIncident"
+                value="oui"
+                class="w-4 h-4 text-primary bg-navy border-primaryDark/50 focus:ring-primary"
+              />
+              <span class="text-sm text-greyExtraLight">Oui</span>
+            </label>
+          </div>
+          <p class="text-xs text-greyLight/60 mt-2">
+            Si vous signalez un incident, veuillez remplir les observations ci-dessus.
+          </p>
+        </div>
+
+        <!-- Commentaire optionnel -->
+        <div>
+          <label class="block text-xs text-greyLight mb-1">Commentaire supplémentaire (optionnel)</label>
+          <textarea
+            [(ngModel)]="finGardeCommentaire"
+            rows="3"
+            placeholder="Ajoutez un commentaire supplémentaire si nécessaire..."
+            class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary resize-none placeholder-gray-500"
+          ></textarea>
+        </div>
+
+        <!-- Heure de soumission (auto) -->
+        <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+          <p class="text-xs text-greyLight/70 mb-1">Heure de soumission du rapport</p>
+          <p class="text-sm text-white font-medium">{{ currentDateTime }}</p>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-3 pt-4 border-t border-white/10">
+        <button
+          type="button"
+          (click)="closeFinGardeModal()"
+          class="px-4 py-2 rounded-md text-sm text-greyExtraLight bg-navy hover:bg-navy/80 transition-colors"
+        >
+          Annuler
+        </button>
+        <button
+          type="button"
+          (click)="confirmFinGarde()"
+          [disabled]="loadingFinGarde() || !finGardeHeure"
+          class="px-4 py-2 rounded-md text-sm text-white bg-[#3BB143] hover:bg-[#3BB143]/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+        >
+          <svg
+            *ngIf="loadingFinGarde()"
+            class="animate-spin h-4 w-4 text-white"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path
+              class="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            ></path>
+          </svg>
+          <span>{{ loadingFinGarde() ? 'Envoi...' : 'Soumettre le rapport' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal signaler imprévu -->
+  <div
+    *ngIf="showImprevuModal"
+    class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4"
+    (click)="closeImprevuModal()"
+  >
+    <div
+      class="bg-navyLight rounded-2xl border border-white/10 shadow-card max-w-md w-full p-6 space-y-4"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between">
+        <h3 class="text-xl font-semibold text-white">Signaler un imprévu</h3>
+        <button class="text-greyLight hover:text-white" (click)="closeImprevuModal()">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="bg-[#F0AD4E]/10 border border-[#F0AD4E]/30 rounded-lg p-3">
+        <p class="text-xs text-greyLight/80">
+          ⚠️ En signalant un imprévu, le chef de poste et l'admin seront immédiatement notifiés. Utilisez cette fonctionnalité pour des situations urgentes nécessitant une intervention.
+        </p>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-greyLight mb-1">Type d'imprévu <span class="text-[#D9534F]">*</span></label>
+          <select
+            [(ngModel)]="imprevuType"
+            class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+          >
+            <option value="quitter">Quitter la garde</option>
+            <option value="urgence">Urgence personnelle</option>
+            <option value="probleme">Problème technique</option>
+            <option value="autre">Autre imprévu</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs text-greyLight mb-1">Détails de l'imprévu <span class="text-[#D9534F]">*</span></label>
+          <textarea
+            [(ngModel)]="imprevuCommentaire"
+            rows="4"
+            placeholder="Décrivez l'imprévu en détail (minimum 10 caractères)..."
+            class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary resize-none placeholder-gray-500"
+            required
+            minlength="10"
+          ></textarea>
+          <p class="text-xs text-greyLight/60 mt-1">Minimum 10 caractères requis.</p>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-3 mt-6">
+        <button
+          type="button"
+          (click)="closeImprevuModal()"
+          class="px-4 py-2 rounded-md text-sm text-greyExtraLight bg-navy hover:bg-navy/80 transition-colors"
+        >
+          Annuler
+        </button>
+        <button
+          type="button"
+          (click)="confirmImprevu()"
+          [disabled]="!imprevuCommentaire.trim() || imprevuCommentaire.trim().length < 10 || loadingImprevu()"
+          class="px-4 py-2 rounded-md text-sm text-white bg-[#F0AD4E] hover:bg-[#F0AD4E]/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+        >
+          <svg
+            *ngIf="loadingImprevu()"
+            class="animate-spin h-4 w-4 text-white"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path
+              class="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            ></path>
+          </svg>
+          <span>{{ loadingImprevu() ? 'Envoi...' : 'Signaler l\'imprévu' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

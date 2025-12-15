@@ -1,0 +1,30 @@
+:host {
+  display: block;
+}
+
+.timeline-item {
+  position: relative;
+  padding-left: 1.5rem;
+}
+
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: 0.5rem;
+  top: 0.25rem;
+  bottom: -0.5rem;
+  width: 1px;
+  background: rgba(243, 244, 246, 0.2);
+}
+
+.timeline-item::after {
+  content: '';
+  position: absolute;
+  left: 0.25rem;
+  top: 0.25rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: #4b5320;
+  box-shadow: 0 0 0 3px rgba(75, 83, 32, 0.2);
+}

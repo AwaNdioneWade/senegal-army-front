@@ -1,0 +1,52 @@
+/* Pointage module styles - scoped to this component */
+
+.pointage-header { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+.pointage-header .pills { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
+.pointage-header .pill { padding:6px 10px; border-radius:999px; font-size:12px; background:rgba(255,255,255,0.04); color:var(--text); border:1px solid rgba(255,255,255,0.04); }
+
+.card-section { background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:12px; border-radius:12px; border:1px solid rgba(255,255,255,0.04); }
+
+.card-section table { width:100%; border-collapse:separate; border-spacing:0 8px; }
+.card-section thead th { text-align:left; font-weight:600; font-size:12px; color:rgba(255,255,255,0.75); padding:10px 12px; background:transparent; }
+.card-section tbody tr { background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:10px; }
+.card-section tbody tr td { padding:10px 12px; vertical-align:middle; }
+.card-section tbody tr:hover { transform:translateY(-2px); box-shadow:0 6px 18px rgba(0,0,0,0.35); }
+
+.badge { display:inline-block; padding:4px 8px; border-radius:999px; font-size:12px; font-weight:600; }
+.badge-success { background:#1E3A5F; color:#7EE7A6; }
+.badge-warning { background:#3A2B00; color:#F0AD4E; }
+.badge-danger { background:#3A0B0B; color:#F87171; }
+
+/* Inputs & selects */
+input[type="time"], select, input[type="text"] { background:rgba(255,255,255,0.02); color:inherit; border:1px solid rgba(255,255,255,0.06); padding:6px 8px; border-radius:8px; }
+select:focus, input[type="time"]:focus { outline:none; box-shadow:0 0 0 3px rgba(59,177,67,0.08); }
+
+.ghost-btn { background:transparent; color:inherit; border:1px solid rgba(255,255,255,0.04); padding:6px 8px; border-radius:8px; font-size:12px; }
+.primary-btn { background:#2563EB; color:white; padding:8px 12px; border-radius:8px; border:none; }
+
+/* Action select contrast fix: ensure dropdown options are dark text on light background for readability */
+.action-select {
+	color: #0b1220; /* dark text for options */
+	background: #ffffff; /* white dropdown background when collapsed/open on many browsers */
+	border-color: rgba(15,23,42,0.08);
+}
+.action-select option {
+	color: #0b1220;
+	background: #ffffff;
+}
+.action-select:focus { box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+
+/* Toast */
+.pointage-toast { transition:transform .18s ease, opacity .18s ease; transform:translateY(-6px); }
+
+/* Modal */
+.pointage-modal { max-width:640px; width:100%; border-radius:12px; }
+.pointage-modal .modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; }
+
+/* small responsive tweaks */
+@media (max-width: 768px) {
+	.card-section thead { display:none; }
+	.card-section tbody tr { display:block; padding:12px; }
+	.card-section tbody tr td { display:flex; justify-content:space-between; padding:8px 0; }
+}
+

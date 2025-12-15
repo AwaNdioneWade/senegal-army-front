@@ -1,0 +1,234 @@
+:host {
+  display: block;
+}
+
+.card-section {
+  background-color: #1e3a5f;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 1.25rem;
+  padding: 1.5rem;
+  box-shadow: 0 10px 25px -10px rgba(0, 0, 0, 0.6);
+}
+
+.section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.section-header h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.section-header p {
+  font-size: 0.75rem;
+  color: rgba(243, 244, 246, 0.7);
+}
+
+.pill {
+  padding: 0.25rem 0.8rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-weight: 600;
+}
+
+.pill-success {
+  border-color: rgba(59, 177, 67, 0.4);
+  color: #3bb143;
+}
+
+.pill-warning {
+  border-color: rgba(240, 173, 78, 0.5);
+  color: #f0ad4e;
+}
+
+.pill-danger {
+  border-color: rgba(217, 83, 79, 0.5);
+  color: #d9534f;
+}
+
+.pill-info {
+  border-color: rgba(79, 156, 255, 0.4);
+  color: #4f9cff;
+}
+
+.primary-btn,
+.ghost-btn {
+  border-radius: 0.9rem;
+  padding: 0.6rem 1.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.primary-btn {
+  background-color: #4b5320;
+  border: 1px solid #4b5320;
+  color: #fff;
+}
+
+.primary-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ghost-btn {
+  background-color: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: rgba(243, 244, 246, 0.85);
+}
+
+.input {
+  width: 100%;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background-color: #0a1a2f;
+  color: #f3f4f6;
+  padding: 0.75rem;
+  font-size: 0.9rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.input:focus {
+  outline: none;
+  border-color: #4b5320;
+  box-shadow: 0 0 0 2px rgba(75, 83, 32, 0.3);
+}
+
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+table th,
+table td {
+  padding: 0.75rem;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.badge-success {
+  background-color: rgba(59, 177, 67, 0.15);
+  border-color: rgba(59, 177, 67, 0.35);
+  color: #3bb143;
+}
+
+.badge-warning {
+  background-color: rgba(240, 173, 78, 0.1);
+  border-color: rgba(240, 173, 78, 0.4);
+  color: #f0ad4e;
+}
+
+.badge-danger {
+  background-color: rgba(217, 83, 79, 0.12);
+  border-color: rgba(217, 83, 79, 0.4);
+  color: #d9534f;
+}
+
+.badge-info {
+  background-color: rgba(79, 156, 255, 0.12);
+  border-color: rgba(79, 156, 255, 0.4);
+  color: #4f9cff;
+}
+
+.badge-neutral {
+  background-color: rgba(243, 244, 246, 0.1);
+  border-color: rgba(243, 244, 246, 0.2);
+  color: rgba(243, 244, 246, 0.8);
+}
+
+.action-btn {
+  border-radius: 9999px;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid transparent;
+  background-color: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  transition: all 0.2s ease;
+}
+
+.action-btn.success {
+  border-color: rgba(59, 177, 67, 0.4);
+  color: #3bb143;
+}
+
+.action-btn.warning {
+  border-color: rgba(240, 173, 78, 0.4);
+  color: #f0ad4e;
+}
+
+.action-btn.danger {
+  border-color: rgba(217, 83, 79, 0.4);
+  color: #d9534f;
+}
+
+.action-btn.neutral {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.timeline-item {
+  position: relative;
+  padding-left: 1.5rem;
+}
+
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: 0.35rem;
+  top: 0.2rem;
+  bottom: -0.2rem;
+  width: 1px;
+  background-color: rgba(243, 244, 246, 0.2);
+}
+
+.timeline-item::after {
+  content: '';
+  position: absolute;
+  left: 0rem;
+  top: 0.45rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background-color: #4b5320;
+  box-shadow: 0 0 0 3px rgba(75, 83, 32, 0.25);
+}
+
+.replacement-card {
+  padding: 0.9rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: rgba(10, 26, 47, 0.7);
+}
+
+.status-chip {
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.status-chip.success {
+  background-color: rgba(59, 177, 67, 0.15);
+  color: #3bb143;
+}
+
+.status-chip.warning {
+  background-color: rgba(240, 173, 78, 0.15);
+  color: #f0ad4e;
+}
+
+.status-chip.danger {
+  background-color: rgba(217, 83, 79, 0.15);
+  color: #d9534f;
+}
+

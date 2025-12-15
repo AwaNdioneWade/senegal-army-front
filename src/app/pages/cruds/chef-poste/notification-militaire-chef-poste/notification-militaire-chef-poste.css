@@ -1,0 +1,8 @@
+/* Simple styling for notifications module */
+.card-section { background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:12px; border-radius:12px; border:1px solid rgba(255,255,255,0.04); }
+.primary-btn { background:#2563EB; color:white; padding:8px 12px; border-radius:8px; border:none; }
+.ghost-btn { background:transparent; color:inherit; border:1px solid rgba(255,255,255,0.04); padding:6px 8px; border-radius:8px; }
+.pill { padding:6px 10px; border-radius:999px; font-size:12px; background:rgba(255,255,255,0.04); color:var(--text); border:1px solid rgba(255,255,255,0.04);} 
+.card-section table { width:100%; border-collapse:separate; border-spacing:0 8px; }
+.card-section thead th { text-align:left; font-weight:600; font-size:12px; color:rgba(255,255,255,0.75); padding:10px 12px; }
+.card-section tbody tr td { padding:10px 12px; vertical-align:middle; }

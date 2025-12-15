@@ -1,0 +1,31 @@
+<aside class="fixed lg:static inset-y-0 left-0 z-40 h-full w-72 bg-navy border-r border-primaryDark/40 text-white transform transition-transform duration-300 ease-in-out -translate-x-full lg:translate-x-0" [class.translate-x-0]="sidebarOpen">
+  <div class="px-4 py-5 border-b border-primaryDark/40">
+    <div class="flex items-center space-x-3">
+      <div class="h-10 w-10 rounded-lg bg-primary flex items-center justify-center font-bold">SA</div>
+      <div>
+        <div class="text-sm text-greyLight">Connecté en tant que</div>
+        <div class="font-semibold text-greyExtraLight" *ngIf="user() as u">{{ u.name }}</div>
+        <div class="text-xs text-greyLight/80" *ngIf="user() as u">Rôle: {{ u.role }}</div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="py-3">
+    <div class="px-3 text-xs uppercase tracking-wider text-greyLight/80 mb-2">Navigation</div>
+    <ul class="space-y-1">
+      <li *ngFor="let it of items()">
+        <button
+          class="w-full text-left px-4 py-2 rounded-md transition-colors"
+          [ngClass]="
+            activeKey === it.key
+              ? 'bg-navyLight text-greyExtraLight'
+              : 'text-greyLight hover:bg-navyLight/60 hover:text-greyExtraLight'
+          "
+          (click)="onSelect(it.key)"
+        >
+          {{ it.label }}
+        </button>
+      </li>
+    </ul>
+  </nav>
+</aside>

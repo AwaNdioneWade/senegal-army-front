@@ -1,0 +1,348 @@
+<div class="p-6 space-y-6 text-greyExtraLight">
+  <!-- Toast -->
+  <div *ngIf="toastMessage()" class="fixed top-4 right-4 z-50 animate-slide-in-right">
+    <div
+      class="px-4 py-3 rounded-lg shadow-lg text-white min-w-[300px] max-w-[500px] flex items-center gap-3"
+      [ngClass]="{
+        'bg-[#3BB143]': toastType() === 'success',
+        'bg-[#D9534F]': toastType() === 'error',
+        'bg-[#F0AD4E]': toastType() === 'warning'
+      }"
+    >
+      <div class="flex-shrink-0">
+        <svg
+          *ngIf="toastType() === 'success'"
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+        </svg>
+        <svg
+          *ngIf="toastType() === 'error'"
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+        <svg
+          *ngIf="toastType() === 'warning'"
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <p class="flex-1 text-sm font-medium">{{ toastMessage() }}</p>
+      <button
+        type="button"
+        (click)="toastMessage.set(null)"
+        class="flex-shrink-0 text-white/80 hover:text-white transition-colors"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <section class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-5 shadow-card">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-xs uppercase tracking-[0.3em] text-primary">Notifications · Chef de poste</p>
+        <h1 class="text-2xl font-semibold text-white">Envoyer une notification</h1>
+        <p class="text-sm text-greyLight/70">Contactez rapidement les militaires affectés à votre poste.</p>
+      </div>
+      <div class="flex gap-3">
+        <div class="pill" *ngIf="!loading">Militaires : {{ gardes.length }}</div>
+        <div class="pill" *ngIf="loading">
+          <svg class="animate-spin h-4 w-4 inline-block mr-2" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          Chargement...
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card-section mt-4">
+    <header class="flex items-center justify-between mb-3">
+      <div>
+        <h3 class="text-lg font-semibold text-white">Militaires du jour</h3>
+        <p class="text-xs text-greyLight/70">Sélectionnez un militaire et envoyez une notification ciblée.</p>
+      </div>
+    </header>
+
+    <div class="overflow-x-auto">
+      <!-- Loader pour le tableau des gardes -->
+      <div *ngIf="loading" class="py-12 flex items-center justify-center">
+        <div class="flex flex-col items-center gap-3">
+          <svg class="animate-spin h-8 w-8 text-primary" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          <p class="text-sm text-greyLight/70">Chargement des militaires...</p>
+        </div>
+      </div>
+
+      <!-- Tableau des gardes -->
+      <table *ngIf="!loading" class="w-full text-sm text-left">
+        <thead class="text-xs uppercase tracking-wide text-greyLight/70 bg-white/5">
+          <tr>
+            <th>Matricule</th>
+            <th>Nom &amp; Grade</th>
+            <th>Statut</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let garde of gardes; trackBy: trackByGarde" class="border-b border-white/5 hover:bg-white/5 transition">
+            <td class="px-3 py-3">{{ garde.matricule }}</td>
+            <td class="px-3 py-3">
+              <p class="text-white font-semibold">{{ garde.prenom }} {{ garde.nom }}</p>
+              <p class="text-xs text-greyLight/70">{{ garde.grade }}</p>
+            </td>
+            <td class="px-3 py-3">{{ garde.statut }}</td>
+            <td class="px-3 py-3 text-right">
+              <button class="primary-btn" (click)="openModal(garde)">Envoyer une notification</button>
+            </td>
+          </tr>
+          <tr *ngIf="gardes.length === 0">
+            <td class="px-3 py-6 text-center" colspan="4">Aucun militaire assigné aujourd'hui.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Modal -->
+  <div *ngIf="showModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+    <div class="bg-navyLight rounded-xl border border-primaryDark/50 shadow-xl p-6 max-w-2xl w-full mx-4">
+      <h3 class="text-lg font-semibold text-greyExtraLight mb-2">Notification — {{ modalGarde?.prenom }} {{ modalGarde?.nom }}</h3>
+      <div class="grid grid-cols-1 gap-3">
+        <label class="text-xs text-greyLight/70">Type</label>
+        <select [(ngModel)]="notifType" class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50">
+          <option value="Rappel">Rappel</option>
+          <option value="Retard">Retard</option>
+          <option value="Absence">Absence</option>
+          <option value="Instruction">Instruction</option>
+          <option value="Fin de garde">Fin de garde</option>
+          <option value="Personnalisé">Personnalisé</option>
+        </select>
+
+        <label class="text-xs text-greyLight/70">Message</label>
+        <textarea [(ngModel)]="notifMessage" rows="4" class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50"></textarea>
+
+        <div class="flex justify-end gap-2 mt-2">
+          <button class="ghost-btn" (click)="closeModal()" [disabled]="loadingSendNotification">Annuler</button>
+          <button class="primary-btn" (click)="sendNotification()" [disabled]="loadingSendNotification">
+            <span *ngIf="!loadingSendNotification">Envoyer</span>
+            <span *ngIf="loadingSendNotification" class="flex items-center gap-2">
+              <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              Envoi...
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- History -->
+  <section class="card-section mt-4">
+    <header class="flex items-center justify-between mb-3">
+      <div>
+        <h3 class="text-lg font-semibold text-white">Historique des notifications</h3>
+        <p class="text-xs text-greyLight/70">Filtrez par militaire, type ou période</p>
+      </div>
+      <div class="flex gap-2">
+        <input placeholder="Filtrer par militaire" [(ngModel)]="filterMilitaire" class="px-2 py-1 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50" />
+        <select [(ngModel)]="filterType" class="px-2 py-1 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50">
+          <option value="">Type</option>
+          <option>Rappel</option>
+          <option>Retard</option>
+          <option>Absence</option>
+          <option>Instruction</option>
+          <option>Fin de garde</option>
+          <option>Personnalisé</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Loader pour l'historique des notifications -->
+    <div *ngIf="loadingNotifications" class="py-12 flex items-center justify-center">
+      <div class="flex flex-col items-center gap-3">
+        <svg class="animate-spin h-8 w-8 text-primary" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <p class="text-sm text-greyLight/70">Chargement de l'historique...</p>
+      </div>
+    </div>
+
+    <!-- Message si aucune notification -->
+    <div *ngIf="!loadingNotifications && notifications.length === 0" class="text-xs text-greyLight/70 py-4">Aucune notification envoyée pour le moment.</div>
+
+    <!-- Liste des notifications -->
+    <div *ngIf="!loadingNotifications && notifications.length > 0" class="space-y-2">
+      <div *ngFor="let n of applyFilters()" class="p-3 bg-navy rounded-md border border-primaryDark/30">
+            <div class="flex items-start justify-between gap-4">
+          <div class="flex-1">
+            <div class="flex items-center gap-2 mb-1">
+              <p class="text-sm text-white font-medium">{{ n.recipientName }}</p>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-primaryDark/30 text-primary">{{ n.type }}</span>
+              <span class="text-xs px-2 py-0.5 rounded-full" 
+                    [ngClass]="{
+                      'bg-green-500/20 text-green-400': n.status === 'Lue',
+                      'bg-yellow-500/20 text-yellow-400': n.status === 'Envoyée',
+                      'bg-blue-500/20 text-blue-400': n.status === 'Reçue'
+                    }">
+                {{ n.status }}
+              </span>
+              <!-- Afficher la décision si elle existe -->
+              <span *ngIf="n.decision === 'confirmed'" class="text-[10px] px-2 py-0.5 rounded-full bg-[#3BB143]/20 text-[#3BB143] border border-[#3BB143]/40">
+                ✓ Confirmée
+              </span>
+              <span *ngIf="n.decision === 'rejected'" class="text-[10px] px-2 py-0.5 rounded-full bg-[#D9534F]/20 text-[#D9534F] border border-[#D9534F]/40">
+                ✕ Rejetée
+              </span>
+            </div>
+            <p class="text-xs text-greyLight/60 mt-1">{{ n.message }}</p>
+            <!-- Boutons pour confirmer/rejeter (pour les notifications reçues, surtout les imprévus) -->
+            <div *ngIf="n.isReceived && !n.decision && (n.type === 'Retard' || n.type === 'Absence' || n.type === 'Personnalisé')" class="flex items-center gap-2 mt-2">
+              <button
+                type="button"
+                (click)="openConfirmModal(n)"
+                class="px-2 py-1 text-xs rounded bg-[#3BB143] hover:bg-[#3BB143]/80 text-white transition-colors"
+              >
+                ✓ Confirmer
+              </button>
+              <button
+                type="button"
+                (click)="openRejectModal(n)"
+                class="px-2 py-1 text-xs rounded bg-[#D9534F] hover:bg-[#D9534F]/80 text-white transition-colors"
+              >
+                ✕ Rejeter
+              </button>
+            </div>
+          </div>
+          <div class="text-xs text-greyLight/60 whitespace-nowrap">{{ n.date | date:'short' }}</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal Confirmer -->
+  <div
+    *ngIf="showConfirmModal && selectedNotification"
+    class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+    (click)="closeConfirmModal()"
+  >
+    <div
+      class="bg-navyLight rounded-xl border border-primaryDark/50 shadow-xl p-6 max-w-md w-full mx-4"
+      (click)="$event.stopPropagation()"
+    >
+      <h3 class="text-lg font-semibold text-greyExtraLight mb-4">Confirmer la notification</h3>
+      <div class="space-y-4">
+        <div class="bg-navy rounded-lg p-3 border border-primaryDark/30">
+          <p class="text-xs text-greyLight/70 mb-1">Notification</p>
+          <p class="text-sm text-white font-medium">{{ selectedNotification.type }}</p>
+          <p class="text-xs text-greyLight/80 mt-1">{{ selectedNotification.message }}</p>
+        </div>
+
+        <div>
+          <label class="block text-xs text-greyLight/70 mb-1">Commentaire (optionnel)</label>
+          <textarea
+            [(ngModel)]="confirmComment"
+            rows="3"
+            placeholder="Ajoutez un commentaire pour le militaire..."
+            class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary resize-none placeholder-gray-500"
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 mt-4">
+        <button class="ghost-btn" (click)="closeConfirmModal()">Annuler</button>
+        <button
+          class="primary-btn"
+          (click)="confirmNotification()"
+          [disabled]="loadingDecision"
+        >
+          <span *ngIf="!loadingDecision">Confirmer</span>
+          <span *ngIf="loadingDecision" class="flex items-center gap-2">
+            <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            Envoi...
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Rejeter -->
+  <div
+    *ngIf="showRejectModal && selectedNotification"
+    class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+    (click)="closeRejectModal()"
+  >
+    <div
+      class="bg-navyLight rounded-xl border border-primaryDark/50 shadow-xl p-6 max-w-md w-full mx-4"
+      (click)="$event.stopPropagation()"
+    >
+      <h3 class="text-lg font-semibold text-greyExtraLight mb-4">Rejeter la notification</h3>
+      <div class="bg-[#D9534F]/10 border border-[#D9534F]/30 rounded-lg p-3 mb-4">
+        <p class="text-xs text-greyLight/80">
+          ⚠️ En rejetant cette notification, le militaire sera notifié par email. Un commentaire expliquant la raison du rejet est obligatoire.
+        </p>
+      </div>
+      <div class="space-y-4">
+        <div class="bg-navy rounded-lg p-3 border border-primaryDark/30">
+          <p class="text-xs text-greyLight/70 mb-1">Notification</p>
+          <p class="text-sm text-white font-medium">{{ selectedNotification.type }}</p>
+          <p class="text-xs text-greyLight/80 mt-1">{{ selectedNotification.message }}</p>
+        </div>
+
+        <div>
+          <label class="block text-xs text-greyLight/70 mb-1">Raison du rejet <span class="text-[#D9534F]">*</span></label>
+          <textarea
+            [(ngModel)]="rejectComment"
+            rows="4"
+            placeholder="Expliquez la raison du rejet (minimum 10 caractères)..."
+            class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary resize-none placeholder-gray-500"
+            required
+            minlength="10"
+          ></textarea>
+          <p class="text-xs text-greyLight/60 mt-1">Minimum 10 caractères requis.</p>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 mt-4">
+        <button class="ghost-btn" (click)="closeRejectModal()">Annuler</button>
+        <button
+          class="px-4 py-2 rounded-md text-sm text-white bg-[#D9534F] hover:bg-[#D9534F]/80 disabled:opacity-50 disabled:cursor-not-allowed"
+          (click)="rejectNotification()"
+          [disabled]="!rejectComment.trim() || rejectComment.trim().length < 10 || loadingDecision"
+        >
+          <span *ngIf="!loadingDecision">Rejeter</span>
+          <span *ngIf="loadingDecision" class="flex items-center gap-2">
+            <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            Envoi...
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

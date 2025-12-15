@@ -1,0 +1,766 @@
+<div class="p-6 space-y-6 text-greyExtraLight">
+  <!-- Toast -->
+  <div *ngIf="feedbackMessage as toast" class="fixed top-4 right-4 z-50">
+    <div
+      class="px-4 py-3 rounded-lg shadow-lg text-sm font-medium min-w-[280px]"
+      [ngClass]="toast.type === 'success' ? 'bg-[#3BB143]' : 'bg-[#F0AD4E] text-black'"
+    >
+      {{ toast.text }}
+    </div>
+  </div>
+
+  <!-- En-tête -->
+  <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+    <div class="space-y-3 flex-1">
+      <p class="text-xs uppercase tracking-[0.3em] text-primary">Module Notifications</p>
+      <h1 class="text-2xl md:text-3xl font-semibold text-white">Centre de gestion &amp; de suivi des notifications</h1>
+      <p class="text-sm text-greyLight/80 max-w-3xl">
+        L’administrateur pilote ici toutes les communications critiques : rappels de garde, signalements de retard,
+        directives internes et alertes disciplinaires. Chaque message est tracé, historisé et filtrable en temps réel.
+      </p>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <span class="px-3 py-1 rounded-full border border-primary/30 text-greyLight">Communication interne</span>
+        <span class="px-3 py-1 rounded-full border border-[#F0AD4E]/40 text-[#F0AD4E]">Alerte &amp; discipline</span>
+        <span class="px-3 py-1 rounded-full border border-[#3BB143]/40 text-[#3BB143]">Traçabilité</span>
+        <span class="px-3 py-1 rounded-full border border-white/20 text-white">Suivi des gardes</span>
+      </div>
+    </div>
+    <div class="bg-[#1E3A5F] border border-white/10 rounded-xl p-4 w-full md:w-[320px] shadow-card">
+      <p class="text-sm text-greyLight/70 mb-2">Traçabilité garantie</p>
+      <ul class="space-y-2 text-sm">
+        <li class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[#3BB143]"></span> ID de notification horodaté
+        </li>
+        <li class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[#F0AD4E]"></span> Origine identifiée (Admin / Chef / Auto)
+        </li>
+        <li class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[#D9534F]"></span> Statut lecture suivi en temps réel
+        </li>
+      </ul>
+      <p class="text-xs text-greyLight/70 mt-3">Objectifs : coordination rapide · discipline renforcée · zéro oubli.</p>
+    </div>
+  </div>
+
+  <!-- Actions principales -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+    <button
+      type="button"
+      class="flex items-center justify-between bg-primary hover:bg-primaryDark transition-colors rounded-xl px-4 py-3 shadow-card"
+      (click)="applyPeriod('today')"
+    >
+      <div>
+        <p class="text-sm font-semibold text-white">Nouvelle notification</p>
+        <p class="text-xs text-greyLight/80">Message manuel ou modèle enregistré</p>
+      </div>
+      <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="flex items-center justify-between bg-[#1E3A5F] hover:bg-[#162945] transition-colors rounded-xl px-4 py-3 border border-white/10"
+      (click)="applyPeriod('week')"
+    >
+      <div>
+        <p class="text-sm font-semibold text-white">Programmer un rappel</p>
+        <p class="text-xs text-greyLight/80">Planification + relance automatique</p>
+      </div>
+      <svg class="w-5 h-5 text-[#F0AD4E]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3M5 11h14M5 19h14M5 15h14" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="flex items-center justify-between bg-[#1E3A5F] hover:bg-[#162945] transition-colors rounded-xl px-4 py-3 border border-white/10"
+      (click)="applyPeriod('month')"
+    >
+      <div>
+        <p class="text-sm font-semibold text-white">Historique &amp; archivage</p>
+        <p class="text-xs text-greyLight/80">Filtrer · tracer · exporter</p>
+      </div>
+      <svg class="w-5 h-5 text-[#3BB143]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v8m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V7a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Statistiques -->
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div
+      *ngFor="let stat of statCards"
+      class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-4 flex flex-col gap-3 shadow-card"
+    >
+      <div class="flex items-center justify-between">
+        <p class="text-sm text-greyLight/80">{{ stat.label }}</p>
+        <span *ngIf="stat.chip" class="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-white/5 text-greyLight">
+          {{ stat.chip }}
+        </span>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <p class="text-3xl font-semibold text-white">{{ stat.value }}</p>
+        <span class="text-xs" [ngClass]="stat.accent">{{ stat.detail }}</span>
+      </div>
+      <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+        <div class="h-full bg-primary rounded-full" [style.width.%]="stat.progress"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Types de notifications -->
+  <!-- <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <button
+      type="button"
+      class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-4 text-left hover:border-primary/60 transition"
+      *ngFor="let card of notificationTypeCards"
+      (click)="toggleTypeFilter(card.type)"
+    >
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center">
+            <ng-container [ngSwitch]="card.icon">
+              <svg *ngSwitchCase="'calendar'" class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3M5 11h14M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <svg *ngSwitchCase="'alert'" class="w-5 h-5 text-[#F0AD4E]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86a2 2 0 001.73-3L13.73 4a2 2 0 00-3.46 0L3.34 16a2 2 0 001.73 3z" />
+              </svg>
+              <svg *ngSwitchCase="'shield'" class="w-5 h-5 text-[#D9534F]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 22s8-4 8-10V5L12 2 4 5v7c0 6 8 10 8 10z" />
+              </svg>
+            </ng-container>
+          </div>
+          <h3 class="text-lg font-semibold text-white">{{ card.type }}</h3>
+        </div>
+        <span class="text-xs" [ngClass]="card.accent">{{ filterType === card.type ? 'Filtre actif' : 'Sélection' }}</span>
+      </div>
+      <p class="text-sm text-greyLight/80 mb-3">{{ card.description }}</p>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <span *ngFor="let item of card.highlights" class="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-greyLight/90">
+          {{ item }}
+        </span>
+      </div>
+    </button>
+  </div> -->
+
+  <div class="grid lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 space-y-6">
+      <!-- Rédaction -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <form class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-4 space-y-4" (submit)="sendDraft(); $event.preventDefault();">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-lg font-semibold text-white">Envoyer une notification</h3>
+              <p class="text-xs text-greyLight/70">Destinataire, type et message</p>
+            </div>
+            <span class="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-white/10 text-greyLight/90">
+              Manuel
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <label class="text-xs text-greyLight/80 space-y-1">
+              Destinataire
+              <select
+                class="w-full bg-navy border border-white/10 rounded-lg px-3 py-2 text-sm text-greyExtraLight focus:outline-none focus:ring-2 focus:ring-primary"
+                [(ngModel)]="draft.selectedMilitaireId"
+                name="selectedMilitaire"
+                [disabled]="loadingMilitaires"
+              >
+                <option [ngValue]="null">Sélectionner un militaire</option>
+                <option *ngFor="let mil of militairesList" [ngValue]="mil.id">
+                  {{ mil.matricule }} - {{ mil.nom }} {{ mil.prenom }} ({{ mil.grade || 'N/A' }})
+                </option>
+              </select>
+              <p *ngIf="loadingMilitaires" class="text-xs text-greyLight/60 mt-1">Chargement des militaires...</p>
+              <p *ngIf="!loadingMilitaires && militairesList.length === 0" class="text-xs text-greyLight/60 mt-1">Aucun militaire disponible</p>
+            </label>
+            <label class="text-xs text-greyLight/80 space-y-1">
+              Type
+              <select
+                class="w-full bg-navy border border-white/10 rounded-lg px-3 py-2 text-sm text-greyExtraLight focus:outline-none focus:ring-2 focus:ring-primary"
+                [(ngModel)]="draft.type"
+                name="type"
+              >
+                <option value="Garde">Garde</option>
+                <option value="Alerte">Alerte</option>
+                <option value="Information">Information</option>
+                <option value="Discipline">Discipline</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="text-xs text-greyLight/80 space-y-1 block">
+            Message
+            <textarea
+              rows="4"
+              class="w-full bg-navy border border-white/10 rounded-lg px-3 py-2 text-sm text-greyExtraLight focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+              placeholder="Écrire un message clair et court..."
+              [(ngModel)]="draft.message"
+              name="message"
+            ></textarea>
+          </label>
+
+          <button
+            type="submit"
+            class="w-full bg-primary hover:bg-primaryDark transition-colors rounded-lg py-3 text-sm font-semibold uppercase tracking-wide disabled:opacity-50 disabled:cursor-not-allowed"
+            [disabled]="sendingNotification"
+          >
+            <span *ngIf="!sendingNotification">Envoyer</span>
+            <span *ngIf="sendingNotification" class="flex items-center justify-center gap-2">
+              <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              Envoi en cours...
+            </span>
+          </button>
+        </form>
+
+        <div class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-lg font-semibold text-white">Bibliothèque de messages</h3>
+              <p class="text-xs text-greyLight/70">Modèles conformes aux cas d’usage courants</p>
+            </div>
+            <span class="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-white/10 text-greyLight/90">
+              Templates
+            </span>
+          </div>
+
+          <div class="space-y-3 max-h-[330px] overflow-y-auto pr-1">
+            <button
+              type="button"
+              class="w-full text-left bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl px-3 py-2 transition"
+              *ngFor="let template of quickTemplates"
+              (click)="applyTemplate(template)"
+            >
+              <div class="flex items-center justify-between mb-1">
+                <p class="text-sm font-medium text-white">{{ template.title }}</p>
+                <span class="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-white/10 text-greyLight/80">
+                  {{ template.tag }}
+                </span>
+              </div>
+              <p class="text-xs text-greyLight/80">{{ template.message }}</p>
+            </button>
+          </div>
+
+          <div class="border border-dashed border-white/10 rounded-xl p-3 text-xs text-greyLight/70 space-y-2">
+            <p class="font-semibold text-greyLight">Exemples d’usage :</p>
+            <ul class="space-y-1">
+              <li>• « Vous êtes affecté au Poste Delta aujourd’hui à 18h. »</li>
+              <li>• « Votre garde commence dans 15 minutes. »</li>
+              <li>• « Signalement : retard de 10 minutes »</li>
+              <li>• « Changement : garde déplacée à 22h. »</li>
+              <li>• « Alerte : absence non justifiée. »</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filtres -->
+      <div class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-4 space-y-4">
+        <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h3 class="text-lg font-semibold text-white">Filtres &amp; recherche</h3>
+            <p class="text-xs text-greyLight/70">Par type, destinataire, période ou origine</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="px-3 py-1 text-xs rounded-full border border-white/20 hover:border-primary"
+              *ngFor="let period of filterPeriods"
+              (click)="applyPeriod(period.value)"
+              [ngClass]="{ 'bg-primary text-white border-primary': filterPeriod === period.value }"
+            >
+              {{ period.label }}
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <label class="text-xs text-greyLight/80 space-y-1">
+            Recherche globale
+            <div class="relative">
+              <input
+                type="text"
+                class="w-full bg-navy border border-white/10 rounded-lg px-9 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                placeholder="Titre, message, nom..."
+                [(ngModel)]="searchTerm"
+              />
+              <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-greyLight/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18.5a7.5 7.5 0 006.15-3.85z" />
+              </svg>
+            </div>
+          </label>
+          <label class="text-xs text-greyLight/80 space-y-1">
+            Type
+            <select class="w-full bg-navy border border-white/10 rounded-lg px-3 py-2 text-sm" [(ngModel)]="filterType">
+              <option value="">Tous les types</option>
+              <option value="Garde">Garde</option>
+              <option value="Alerte">Alerte</option>
+              <option value="Information">Information</option>
+              <option value="Discipline">Discipline</option>
+            </select>
+          </label>
+          <label class="text-xs text-greyLight/80 space-y-1">
+            Statut
+            <select class="w-full bg-navy border border-white/10 rounded-lg px-3 py-2 text-sm" [(ngModel)]="filterStatus">
+              <option value="">Tous les statuts</option>
+              <option value="Envoyée">Envoyée</option>
+              <option value="Reçue">Reçue</option>
+              <option value="Non lue">Non lue</option>
+              <option value="Lue">Lue</option>
+            </select>
+          </label>
+          <label class="text-xs text-greyLight/80 space-y-1">
+            Destinataire
+            <select class="w-full bg-navy border border-white/10 rounded-lg px-3 py-2 text-sm" [(ngModel)]="filterAudience">
+              <option value="">Tous</option>
+              <option value="Militaire">Militaire</option>
+              <option value="Chef de poste">Chef de poste</option>
+            </select>
+          </label>
+          <label class="text-xs text-greyLight/80 space-y-1">
+            Origine
+            <select class="w-full bg-navy border border-white/10 rounded-lg px-3 py-2 text-sm" [(ngModel)]="filterOrigin">
+              <option value="">Toutes</option>
+              <option *ngFor="let origin of origins" [value]="origin">{{ origin }}</option>
+            </select>
+          </label>
+          <div class="flex items-end">
+            <button
+              type="button"
+              class="w-full bg-white/5 hover:bg-white/10 border border-white/20 rounded-lg py-2 text-xs uppercase tracking-wide"
+              (click)="clearFilters()"
+            >
+              Réinitialiser
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Historique -->
+      <div class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-lg font-semibold text-white">Historique des notifications</h3>
+            <p class="text-xs text-greyLight/70">Trié du plus récent au plus ancien · suivi lecture en colonne</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <button
+              type="button"
+              class="px-3 py-1.5 text-xs rounded-lg border border-white/20 hover:border-primary hover:bg-white/5 transition"
+              (click)="loadNotifications()"
+              [disabled]="loading"
+            >
+              {{ loading ? 'Chargement...' : 'Actualiser' }}
+            </button>
+            <div class="flex items-center gap-2 text-xs text-greyLight/80">
+              <span>Affichées : {{ filteredNotifications.length }}</span>
+              <span>•</span>
+              <span>Programmé : {{ nextProgrammedCount }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="loading" class="py-8 text-center text-greyLight/70 text-sm">
+          Chargement des notifications...
+        </div>
+        <div class="overflow-x-auto" *ngIf="!loading">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase tracking-wide text-greyLight/70 bg-white/5">
+              <tr>
+                <th class="px-3 py-2 font-medium">Notification</th>
+                <th class="px-3 py-2 font-medium">Expéditeur</th>
+                <th class="px-3 py-2 font-medium">Statut</th>
+                <th class="px-3 py-2 font-medium">Origine</th>
+                <th class="px-3 py-2 font-medium">Date</th>
+                <th class="px-3 py-2 font-medium text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                *ngFor="let notif of filteredNotifications; trackBy: trackByNotification"
+                class="border-b border-white/5 hover:bg-white/5 transition"
+              >
+                <td class="px-3 py-3">
+                  <p class="text-white font-semibold text-sm">{{ notif.titre }}</p>
+                  <p class="text-xs text-greyLight/70">{{ notif.message }}</p>
+                  <span class="text-[11px] inline-flex mt-1 px-2 py-0.5 rounded-full bg-white/5 border border-white/10">
+                    {{ notif.type }}
+                  </span>
+                </td>
+                <td class="px-3 py-3">
+                  <p class="font-medium text-greyExtraLight">{{ notif.destinataire }}</p>
+                  <p class="text-xs text-greyLight/70">{{ notif.destinataireRole }}</p>
+                </td>
+                <td class="px-3 py-3">
+                  <span class="text-[11px] px-3 py-1 rounded-full border" [ngClass]="statusClass(notif.statut)">
+                    {{ notif.statut }}
+                  </span>
+                </td>
+                <td class="px-3 py-3">
+                  <span class="text-[11px] px-2.5 py-1 rounded-full" [ngClass]="originClass(notif.origine)">
+                    {{ notif.origine }}
+                  </span>
+                </td>
+                <td class="px-3 py-3 text-xs text-greyLight/80">
+                  {{ notif.date | date: 'dd/MM/yyyy · HH:mm' }}
+                </td>
+                <td class="px-3 py-3">
+                  <div class="flex items-center gap-2">
+                    <!-- Afficher la décision si elle existe -->
+                    <span *ngIf="notif.decision === 'confirmed'" class="text-[10px] px-2 py-0.5 rounded-full bg-[#3BB143]/20 text-[#3BB143] border border-[#3BB143]/40">
+                      ✓ Confirmée
+                    </span>
+                    <span *ngIf="notif.decision === 'rejected'" class="text-[10px] px-2 py-0.5 rounded-full bg-[#D9534F]/20 text-[#D9534F] border border-[#D9534F]/40">
+                      ✕ Rejetée
+                    </span>
+                    <!-- Boutons pour confirmer/rejeter (surtout pour les imprévus) -->
+                    <div *ngIf="!notif.decision && (notif.type === 'Alerte' || notif.critique)" class="flex items-center gap-1">
+                      <button
+                        type="button"
+                        (click)="openConfirmModal(notif)"
+                        class="px-2 py-1 text-[10px] rounded bg-[#3BB143] hover:bg-[#3BB143]/80 text-white transition-colors"
+                        title="Confirmer"
+                      >
+                        ✓
+                      </button>
+                      <button
+                        type="button"
+                        (click)="openRejectModal(notif)"
+                        class="px-2 py-1 text-[10px] rounded bg-[#D9534F] hover:bg-[#D9534F]/80 text-white transition-colors"
+                        title="Rejeter"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              <tr *ngIf="!filteredNotifications.length">
+                <td colspan="6" class="px-3 py-6 text-center text-xs text-greyLight/70">
+                  Aucune notification ne correspond aux filtres sélectionnés.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Colonne latérale -->
+    <div class="space-y-6">
+      <div class="bg-[#1E3A5F] border border-[#D9534F]/30 rounded-2xl p-4 shadow-card">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <p class="text-sm font-semibold text-white">Critiques à traiter</p>
+            <p class="text-xs text-greyLight/70">Absences &amp; alertes en attente</p>
+          </div>
+          <span class="text-2xl font-semibold text-[#D9534F]">{{ unreadCriticalCount }}</span>
+        </div>
+        
+        <div *ngIf="loading" class="py-4 text-center text-greyLight/70 text-xs">
+          Chargement...
+        </div>
+        
+        <div *ngIf="!loading && criticalNotifications.length === 0" class="py-4 text-center text-greyLight/70 text-xs">
+          Aucune notification critique en attente
+        </div>
+        
+        <div *ngIf="!loading && criticalNotifications.length > 0" class="space-y-2 mb-3 max-h-[300px] overflow-y-auto">
+          <div
+            *ngFor="let notif of criticalNotifications; trackBy: trackByNotification"
+            class="bg-[#D9534F]/10 border border-[#D9534F]/30 rounded-lg p-2.5 hover:bg-[#D9534F]/15 transition"
+          >
+            <div class="flex items-start justify-between gap-2 mb-1">
+              <div class="flex-1 min-w-0">
+                <p class="text-xs font-semibold text-white truncate">{{ notif.titre }}</p>
+                <p class="text-[11px] text-greyLight/80 mt-0.5 line-clamp-2">{{ notif.message }}</p>
+              </div>
+              <span class="text-[10px] text-greyLight/60 whitespace-nowrap">
+                {{ notif.date | date: 'HH:mm' }}
+              </span>
+            </div>
+            <div class="flex items-center justify-between mt-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[#D9534F]/20 text-[#D9534F] border border-[#D9534F]/40">
+                  {{ notif.type }}
+                </span>
+                <span class="text-[10px] text-greyLight/60">{{ notif.destinataire }}</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <!-- Afficher la décision si elle existe -->
+                <span *ngIf="notif.decision === 'confirmed'" class="text-[10px] px-2 py-0.5 rounded-full bg-[#3BB143]/20 text-[#3BB143] border border-[#3BB143]/40">
+                  ✓ Confirmée
+                </span>
+                <span *ngIf="notif.decision === 'rejected'" class="text-[10px] px-2 py-0.5 rounded-full bg-[#D9534F]/20 text-[#D9534F] border border-[#D9534F]/40">
+                  ✕ Rejetée
+                </span>
+                <!-- Boutons pour confirmer/rejeter (surtout pour les imprévus) -->
+                <div *ngIf="!notif.decision && (notif.type === 'Alerte' || notif.critique)" class="flex items-center gap-1">
+                  <button
+                    type="button"
+                    (click)="openConfirmModal(notif)"
+                    class="px-2 py-0.5 text-[10px] rounded bg-[#3BB143] hover:bg-[#3BB143]/80 text-white transition-colors"
+                    title="Confirmer"
+                  >
+                    ✓
+                  </button>
+                  <button
+                    type="button"
+                    (click)="openRejectModal(notif)"
+                    class="px-2 py-0.5 text-[10px] rounded bg-[#D9534F] hover:bg-[#D9534F]/80 text-white transition-colors"
+                    title="Rejeter"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  (click)="markAsRead(notif)"
+                  class="text-[10px] px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-greyExtraLight transition text-xs"
+                  title="Marquer comme lue"
+                >
+                  👁
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <p class="text-xs text-greyLight/80 mb-3">
+          Les notifications d'alerte et de discipline critiques ne peuvent pas être supprimées. Archivage uniquement après traitement.
+        </p>
+        <button
+          type="button"
+          (click)="prioritizeCritical()"
+          class="w-full bg-[#D9534F] hover:bg-[#b53c39] transition rounded-lg py-2 text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+          [disabled]="unreadCriticalCount === 0 || loading"
+        >
+          {{ unreadCriticalCount > 0 ? 'Prioriser maintenant' : 'Aucune critique' }}
+        </button>
+      </div>
+
+      <div class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-semibold text-white">Chronologie temps réel</h3>
+          <span class="text-xs text-greyLight/70">{{ timeline.length }} événement{{ timeline.length > 1 ? 's' : '' }}</span>
+        </div>
+        <div *ngIf="loading" class="py-4 text-center text-greyLight/70 text-sm">
+          Chargement de la chronologie...
+        </div>
+        <div *ngIf="!loading && timeline.length === 0" class="py-4 text-center text-greyLight/70 text-sm">
+          Aucun événement récent
+        </div>
+        <div *ngIf="!loading && timeline.length > 0" class="space-y-3">
+          <div class="timeline-item" *ngFor="let event of timeline; trackBy: trackByTimeline">
+            <div class="flex items-center justify-between">
+              <p class="text-sm font-semibold text-white">{{ event.label }}</p>
+              <span class="text-xs text-greyLight/60">{{ event.time }}</span>
+            </div>
+            <p class="text-xs text-greyLight/80">{{ event.details }}</p>
+            <div class="flex flex-wrap gap-2 text-[11px] mt-2">
+              <span class="px-2 py-0.5 rounded-full bg-white/5 border border-white/10">{{ event.source }}</span>
+              <span class="px-2 py-0.5 rounded-full bg-white/5 border border-white/10">{{ event.type }}</span>
+              <span class="px-2 py-0.5 rounded-full bg-white/5 border border-white/10">{{ event.status }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-semibold text-white">Automatisation</h3>
+          <span class="text-xs text-greyLight/70">{{ autoRules.length }} règles</span>
+        </div>
+        <div class="space-y-3">
+          <div
+            class="bg-white/5 border border-white/10 rounded-xl p-3 text-sm"
+            *ngFor="let rule of autoRules"
+          >
+            <div class="flex items-center justify-between mb-1">
+              <p class="font-medium text-white">{{ rule.title }}</p>
+              <span
+                class="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full"
+                [ngClass]="rule.critical ? 'bg-[#D9534F]/20 text-[#D9534F]' : 'bg-white/10 text-greyLight/80'"
+              >
+                {{ rule.trigger }}
+              </span>
+            </div>
+            <p class="text-xs text-greyLight/70 mb-2">{{ rule.description }}</p>
+            <p class="text-[11px] text-greyLight/70">Fréquence : {{ rule.frequency }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-4 space-y-3">
+        <h3 class="text-lg font-semibold text-white">Légende des statuts</h3>
+        <div class="space-y-2 text-sm">
+          <div *ngFor="let status of statusLegend" class="flex items-start gap-3">
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-white/5 border border-white/10">{{ status.label }}</span>
+            <p class="text-xs text-greyLight/70">{{ status.description }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-4 space-y-3">
+        <h3 class="text-lg font-semibold text-white">Archivage intelligent</h3>
+        <p class="text-xs text-greyLight/70">
+          Les notifications critiques (alerte, discipline) ne peuvent pas être supprimées. Utiliser l’archivage sécurisé une fois le traitement validé.
+        </p>
+        <button class="w-full bg-white/10 hover:bg-white/20 rounded-lg py-2 text-sm">Archiver les anciennes notifications</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Confirmer -->
+  <div
+    *ngIf="showConfirmModal && selectedNotification"
+    class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4"
+    (click)="closeConfirmModal()"
+  >
+    <div
+      class="bg-navyLight rounded-2xl border border-white/10 shadow-card max-w-md w-full p-6 space-y-4"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between">
+        <h3 class="text-xl font-semibold text-white">Confirmer la notification</h3>
+        <button class="text-greyLight hover:text-white" (click)="closeConfirmModal()">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div class="bg-white/5 rounded-lg p-3 border border-white/10">
+          <p class="text-xs text-greyLight/70 mb-1">Notification</p>
+          <p class="text-sm text-white font-medium">{{ selectedNotification.titre }}</p>
+          <p class="text-xs text-greyLight/80 mt-1">{{ selectedNotification.message }}</p>
+        </div>
+
+        <div>
+          <label class="block text-xs text-greyLight mb-1">Commentaire (optionnel)</label>
+          <textarea
+            [(ngModel)]="confirmComment"
+            rows="3"
+            placeholder="Ajoutez un commentaire pour le militaire..."
+            class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary resize-none placeholder-gray-500"
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-3 mt-6">
+        <button
+          type="button"
+          (click)="closeConfirmModal()"
+          class="px-4 py-2 rounded-md text-sm text-greyExtraLight bg-navy hover:bg-navy/80 transition-colors"
+        >
+          Annuler
+        </button>
+        <button
+          type="button"
+          (click)="confirmNotification()"
+          [disabled]="loadingDecision"
+          class="px-4 py-2 rounded-md text-sm text-white bg-[#3BB143] hover:bg-[#3BB143]/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+        >
+          <svg
+            *ngIf="loadingDecision"
+            class="animate-spin h-4 w-4 text-white"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path
+              class="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            ></path>
+          </svg>
+          <span>{{ loadingDecision ? 'Envoi...' : 'Confirmer' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Rejeter -->
+  <div
+    *ngIf="showRejectModal && selectedNotification"
+    class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4"
+    (click)="closeRejectModal()"
+  >
+    <div
+      class="bg-navyLight rounded-2xl border border-white/10 shadow-card max-w-md w-full p-6 space-y-4"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between">
+        <h3 class="text-xl font-semibold text-white">Rejeter la notification</h3>
+        <button class="text-greyLight hover:text-white" (click)="closeRejectModal()">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="bg-[#D9534F]/10 border border-[#D9534F]/30 rounded-lg p-3">
+        <p class="text-xs text-greyLight/80">
+          ⚠️ En rejetant cette notification, le militaire sera notifié par email. Un commentaire expliquant la raison du rejet est obligatoire.
+        </p>
+      </div>
+
+      <div class="space-y-4">
+        <div class="bg-white/5 rounded-lg p-3 border border-white/10">
+          <p class="text-xs text-greyLight/70 mb-1">Notification</p>
+          <p class="text-sm text-white font-medium">{{ selectedNotification.titre }}</p>
+          <p class="text-xs text-greyLight/80 mt-1">{{ selectedNotification.message }}</p>
+        </div>
+
+        <div>
+          <label class="block text-xs text-greyLight mb-1">Raison du rejet <span class="text-[#D9534F]">*</span></label>
+          <textarea
+            [(ngModel)]="rejectComment"
+            rows="4"
+            placeholder="Expliquez la raison du rejet (minimum 10 caractères)..."
+            class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary resize-none placeholder-gray-500"
+            required
+            minlength="10"
+          ></textarea>
+          <p class="text-xs text-greyLight/60 mt-1">Minimum 10 caractères requis.</p>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-3 mt-6">
+        <button
+          type="button"
+          (click)="closeRejectModal()"
+          class="px-4 py-2 rounded-md text-sm text-greyExtraLight bg-navy hover:bg-navy/80 transition-colors"
+        >
+          Annuler
+        </button>
+        <button
+          type="button"
+          (click)="rejectNotification()"
+          [disabled]="!rejectComment.trim() || rejectComment.trim().length < 10 || loadingDecision"
+          class="px-4 py-2 rounded-md text-sm text-white bg-[#D9534F] hover:bg-[#D9534F]/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+        >
+          <svg
+            *ngIf="loadingDecision"
+            class="animate-spin h-4 w-4 text-white"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path
+              class="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            ></path>
+          </svg>
+          <span>{{ loadingDecision ? 'Envoi...' : 'Rejeter' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

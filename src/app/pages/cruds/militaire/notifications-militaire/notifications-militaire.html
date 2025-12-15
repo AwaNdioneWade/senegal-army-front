@@ -1,0 +1,358 @@
+<div class="p-6 space-y-6 text-greyExtraLight">
+  <!-- En-tête -->
+  <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+    <div class="space-y-3">
+      <p class="text-xs uppercase tracking-[0.3em] text-primary">Centre d’alertes</p>
+      <h1 class="text-3xl font-semibold text-white">Notifications officielles</h1>
+      <p class="text-sm text-greyLight/80 max-w-2xl">
+        Retrouvez tous les rappels, changements de planning, validations et incidents qui vous concernent. Les messages
+        proviennent uniquement de l’administrateur, de votre chef de poste ou du système automatique de gardes.
+      </p>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <span class="px-3 py-1 rounded-full border border-primary/30 text-greyLight">Rappels automatiques</span>
+        <span class="px-3 py-1 rounded-full border border-[#F0AD4E]/40 text-[#F0AD4E]">Statuts officiels</span>
+        <span class="px-3 py-1 rounded-full border border-[#4B80FF]/40 text-[#4B80FF]">Historique conservé</span>
+      </div>
+    </div>
+    <div class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-4 w-full md:w-[320px] shadow-card space-y-2 text-sm">
+      <div class="flex items-center justify-between">
+        <span class="text-greyLight/70">Notifications non lues</span>
+        <span class="text-xl font-semibold text-white">{{ unreadNotifications.length }}</span>
+      </div>
+      <p class="text-xs text-greyLight/70">Priorité aux alertes critiques (retards, absences, changements de poste).</p>
+      <div class="flex items-center gap-3 text-xs text-greyLight/60">
+        <span class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[#D9534F]"></span> Critiques
+        </span>
+        <span class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[#F0AD4E]"></span> En attente
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtres -->
+  <section class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-4 space-y-4">
+    <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+      <div>
+        <h2 class="text-lg font-semibold text-white">Filtres rapides</h2>
+        <p class="text-xs text-greyLight/70">Par type, source et statut</p>
+      </div>
+      <button class="text-xs text-primary underline" (click)="resetFilters()">Réinitialiser</button>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+      <label class="text-xs text-greyLight/70 space-y-1">
+        Type
+        <select class="input" [(ngModel)]="filters.type">
+          <option *ngFor="let type of typeOptions" [value]="type">{{ type || 'Tous les types' }}</option>
+        </select>
+      </label>
+      <label class="text-xs text-greyLight/70 space-y-1">
+        Source
+        <select class="input" [(ngModel)]="filters.source">
+          <option *ngFor="let source of sourceOptions" [value]="source">{{ source || 'Toutes les sources' }}</option>
+        </select>
+      </label>
+      <label class="text-xs text-greyLight/70 space-y-1">
+        Statut
+        <select class="input" [(ngModel)]="filters.statut">
+          <option *ngFor="let statut of statutOptions" [value]="statut">{{ statut || 'Tous les statuts' }}</option>
+        </select>
+      </label>
+      <label class="text-xs text-greyLight/70 space-y-1">
+        Recherche
+        <div class="relative">
+          <input
+            type="text"
+            class="input pl-10"
+            placeholder="Titre, message, poste..."
+            [(ngModel)]="filters.search"
+          />
+          <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-greyLight/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18.5a7.5 7.5 0 006.15-3.85z" />
+          </svg>
+        </div>
+      </label>
+    </div>
+  </section>
+
+  <div class="grid lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 space-y-6">
+      <!-- Non lues -->
+      <section class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-xl font-semibold text-white">Notifications non lues</h3>
+            <p class="text-xs text-greyLight/70">Traitez en priorité les alertes critiques</p>
+          </div>
+          <span class="text-xs text-greyLight/70">{{ unreadNotifications.length }} notification(s)</span>
+        </div>
+        <div *ngIf="loading" class="py-8 text-center text-greyLight/70 text-sm">
+          Chargement des notifications...
+        </div>
+        <div class="space-y-3" *ngIf="!loading && unreadNotifications.length; else noUnread">
+          <article
+            *ngFor="let notif of unreadNotifications; trackBy: trackByNotif"
+            class="notification-card border border-[#D9534F]/30 bg-[#D9534F]/5"
+          >
+            <header class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-3">
+                <div class="icon">
+                  <svg *ngIf="typeIcon(notif.type) === 'bell'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                  </svg>
+                  <svg *ngIf="typeIcon(notif.type) === 'calendar'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3M5 11h14M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  <svg *ngIf="typeIcon(notif.type) === 'shield'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 22s8-4 8-10V5L12 2 4 5v7c0 6 8 10 8 10z" />
+                  </svg>
+                  <svg *ngIf="typeIcon(notif.type) === 'alert'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86a2 2 0 001.73-3L13.73 4a2 2 0 00-3.46 0L3.34 16a2 2 0 001.73 3z" />
+                  </svg>
+                  <svg *ngIf="typeIcon(notif.type) === 'info'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 100 20 10 10 0 000-20z" />
+                  </svg>
+                </div>
+                <div>
+                  <p class="text-sm text-white font-semibold">{{ notif.titre }}</p>
+                  <p class="text-xs text-greyLight/70">{{ notif.date | date: 'dd MMM · HH:mm' }}</p>
+                </div>
+              </div>
+              <span class="badge" [ngClass]="badgeClass(notif)">Non lue</span>
+            </header>
+            <p class="text-sm text-greyLight/90">{{ notif.message }}</p>
+            <div class="flex flex-wrap gap-2 text-xs mt-3">
+              <span class="tag" [ngClass]="sourceTagClass(notif.source)">{{ notif.source }}</span>
+              <span class="tag bg-white/5 border border-white/10">{{ notif.type }}</span>
+              <span *ngIf="notif.garde" class="tag bg-white/5 border border-white/10">{{ notif.garde }}</span>
+            </div>
+            <footer class="flex items-center justify-between mt-3 text-xs">
+              <button class="text-primary underline" (click)="openDetail(notif)">Voir détails</button>
+              <button class="text-greyLight underline" (click)="markAsRead(notif)">Marquer comme lue</button>
+            </footer>
+          </article>
+        </div>
+        <ng-template #noUnread>
+          <p class="text-xs text-greyLight/70">Aucune notification en attente de lecture.</p>
+        </ng-template>
+      </section>
+
+      <!-- Lues -->
+      <section class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-xl font-semibold text-white">Historique des notifications lues</h3>
+            <p class="text-xs text-greyLight/70">Archivé automatiquement pour preuve de réception</p>
+          </div>
+          <span class="text-xs text-greyLight/70">{{ readNotifications.length }} notification(s)</span>
+        </div>
+        <div class="space-y-3" *ngIf="!loading && readNotifications.length; else noRead">
+          <article
+            *ngFor="let notif of readNotifications; trackBy: trackByNotif"
+            class="notification-card border border-white/10 bg-white/5"
+          >
+            <header class="flex items-center justify-between mb-2">
+              <div>
+                <p class="text-sm text-white font-semibold">{{ notif.titre }}</p>
+                <p class="text-xs text-greyLight/70">{{ notif.date | date: 'dd MMM yyyy · HH:mm' }}</p>
+              </div>
+              <span class="tag" [ngClass]="sourceTagClass(notif.source)">{{ notif.source }}</span>
+            </header>
+            <p class="text-sm text-greyLight/80 line-clamp-2">{{ notif.message }}</p>
+            <div class="flex flex-wrap gap-2 text-xs mt-3">
+              <span class="tag bg-white/5 border border-white/10">{{ notif.type }}</span>
+              <span *ngIf="notif.garde" class="tag bg-white/5 border border-white/10">{{ notif.garde }}</span>
+            </div>
+            <footer class="flex items-center justify-between mt-3 text-xs">
+              <button class="text-primary underline" (click)="openDetail(notif)">Voir détails</button>
+              <button class="text-greyLight underline" (click)="toggleRead(notif)">Marquer non lue</button>
+            </footer>
+          </article>
+        </div>
+        <ng-template #noRead>
+          <p class="text-xs text-greyLight/70">Aucune notification lue ne correspond aux filtres.</p>
+        </ng-template>
+      </section>
+    </div>
+
+    <!-- Panneau latéral -->
+    <div class="space-y-6">
+      <section class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-5 space-y-3 text-sm">
+        <h3 class="text-lg font-semibold text-white">Rappels système</h3>
+        <ul class="space-y-2 text-greyLight/80">
+          <li>• Rappel automatique 60 min, 30 min et 10 min avant chaque garde.</li>
+          <li>• Statut mis à jour par le chef de poste (présent, retard, absent).</li>
+          <li>• Impossible de modifier une notification. Tout reste archivé.</li>
+          <li>• Les alertes critiques (retard, incident) restent en tête de liste.</li>
+        </ul>
+      </section>
+
+      <section class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-5 space-y-4 text-sm">
+        <h3 class="text-lg font-semibold text-white">Conseils d’utilisation</h3>
+        <div class="space-y-3 text-greyLight/80">
+          <p>✔ Confirmez rapidement les notifications critiques pour montrer que vous êtes informé.</p>
+          <p>✔ Consultez les remarques du chef de poste pour préparer vos gardes suivantes.</p>
+          <p>✔ Vérifiez votre historique avant chaque relève pour anticiper les consignes.</p>
+        </div>
+      </section>
+
+      <section class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-semibold text-white">Informer mon chef</h3>
+          <span class="text-xs text-greyLight/70">{{ requestHistory.length }} signalements</span>
+        </div>
+        <p class="text-xs text-greyLight/70">
+          Signalez votre arrivée, annoncez un retard ou envoyez une demande spécifique. Le message est archivé côté chef de poste.
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="action-btn bg-[#3BB143]/15 text-[#3BB143]" (click)="sendRequest('presence')">
+            Je suis en poste
+          </button>
+          <button type="button" class="action-btn bg-[#F0AD4E]/15 text-[#F0AD4E]" (click)="sendRequest('retard')">
+            Retard annoncé
+          </button>
+          <button type="button" class="action-btn bg-white/10 text-white" (click)="sendRequest('demande')">
+            Demande spécifique
+          </button>
+        </div>
+        <div class="space-y-3">
+          <label class="text-xs text-greyLight/70 space-y-1 block">
+            Destinataire
+            <select class="input" [(ngModel)]="requestForm.destination">
+              <option *ngFor="let dest of requestDestinations" [value]="dest">{{ dest }}</option>
+            </select>
+          </label>
+          <label class="text-xs text-greyLight/70 space-y-1 block">
+            Type de message
+            <select class="input" [(ngModel)]="requestForm.type">
+              <option value="presence">Présence confirmée</option>
+              <option value="retard">Retard annoncé</option>
+              <option value="demande">Demande / consigne</option>
+              <option value="autre">Autre</option>
+            </select>
+          </label>
+          <label class="text-xs text-greyLight/70 space-y-1 block">
+            Message (optionnel)
+            <textarea
+              rows="3"
+              class="input resize-none"
+              placeholder="Ajoutez un motif, une estimation d’arrivée, une demande précise..."
+              [(ngModel)]="requestForm.message"
+            ></textarea>
+          </label>
+        </div>
+        <div class="flex flex-col gap-2">
+          <button 
+            type="button" 
+            class="px-4 py-2 rounded-lg bg-primary hover:bg-primaryDark text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            (click)="sendRequest()"
+            [disabled]="sendingRequest"
+          >
+            <span *ngIf="!sendingRequest">Envoyer au chef de poste et à l'admin</span>
+            <span *ngIf="sendingRequest" class="flex items-center gap-2">
+              <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              Envoi en cours...
+            </span>
+          </button>
+          <p *ngIf="requestFeedback" 
+             class="text-xs"
+             [ngClass]="{
+               'text-[#3BB143]': requestFeedback.type === 'success',
+               'text-[#F0AD4E]': requestFeedback.type === 'warning'
+             }">
+            {{ requestFeedback.text }}
+          </p>
+        </div>
+        <div class="space-y-3">
+          <h4 class="text-sm font-semibold text-white">Historique des signalements</h4>
+          <div class="space-y-2" *ngIf="requestHistory.length; else noRequestHistory">
+            <div
+              *ngFor="let req of requestHistory; trackBy: trackByRequest"
+              class="history-entry border border-white/10 rounded-xl p-3 text-sm"
+            >
+              <div class="flex items-center justify-between text-xs text-greyLight/70">
+                <span>{{ req.createdAt | date: 'dd MMM · HH:mm' }}</span>
+                <span class="px-2 py-0.5 rounded-full border border-white/10">{{ req.status }}</span>
+              </div>
+              <p class="text-white font-semibold">{{ requestTemplates[req.type]?.label || 'Message' }}</p>
+              <p class="text-xs text-greyLight/80">{{ req.message }}</p>
+              <p class="text-[11px] text-greyLight/60 mt-1">Destinataire : {{ req.destination }}</p>
+            </div>
+          </div>
+          <ng-template #noRequestHistory>
+            <p class="text-xs text-greyLight/70">Aucun message envoyé pour le moment.</p>
+          </ng-template>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Détail -->
+  <div
+    *ngIf="showDetailPanel && selectedNotification"
+    class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4"
+    (click)="closeDetail()"
+  >
+    <div
+      class="bg-navyLight rounded-2xl border border-white/10 shadow-card max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-xs text-greyLight/60 uppercase tracking-[0.3em]">Notification détaillée</p>
+          <h3 class="text-2xl font-semibold text-white">{{ selectedNotification.titre }}</h3>
+        </div>
+        <button class="text-greyLight hover:text-white" (click)="closeDetail()">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p class="text-sm text-greyLight/90">{{ selectedNotification.message }}</p>
+      <div class="grid grid-cols-2 gap-3 text-sm">
+        <div class="info-box">
+          <p class="info-label">Type</p>
+          <p class="info-value">{{ selectedNotification.type }}</p>
+        </div>
+        <div class="info-box">
+          <p class="info-label">Date &amp; heure</p>
+          <p class="info-value">{{ selectedNotification.date | date: 'EEEE d MMMM yyyy · HH:mm' }}</p>
+        </div>
+        <div class="info-box">
+          <p class="info-label">Émetteur</p>
+          <p class="info-value">{{ selectedNotification.source }}</p>
+        </div>
+        <div class="info-box" *ngIf="selectedNotification.garde">
+          <p class="info-label">Garde concernée</p>
+          <p class="info-value">{{ selectedNotification.garde }}</p>
+        </div>
+      </div>
+      <div *ngIf="selectedNotification.remarqueChef" class="info-box">
+        <p class="info-label">Remarque du chef de poste</p>
+        <p class="info-value">{{ selectedNotification.remarqueChef }}</p>
+      </div>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <span class="tag" [ngClass]="sourceTagClass(selectedNotification.source)">
+          {{ selectedNotification.source }}
+        </span>
+        <span class="tag bg-white/5 border border-white/10">{{ selectedNotification.type }}</span>
+        <span class="tag" [ngClass]="badgeClass(selectedNotification)">
+          {{ selectedNotification.statut }}
+        </span>
+      </div>
+      <div class="flex justify-end gap-2 text-sm">
+        <button
+          class="px-4 py-2 rounded-lg border border-white/20"
+          (click)="toggleRead(selectedNotification!)"
+        >
+          {{ selectedNotification.statut === 'Lue' ? 'Marquer non lue' : 'Marquer comme lue' }}
+        </button>
+        <button class="px-4 py-2 rounded-lg bg-primary hover:bg-primaryDark" (click)="closeDetail()">Fermer</button>
+      </div>
+    </div>
+  </div>
+</div>

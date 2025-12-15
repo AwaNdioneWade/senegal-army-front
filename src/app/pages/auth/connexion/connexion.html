@@ -1,0 +1,126 @@
+<div class="min-h-screen bg-[#0A1A2F] flex items-center justify-center px-4">
+  <!-- Toast -->
+  <div *ngIf="toastMessage()" class="fixed top-4 right-4 z-50">
+    <div
+      class="px-4 py-3 rounded-lg shadow-lg text-white"
+      [ngClass]="toastType() === 'error' ? 'bg-[#D9534F]' : 'bg-[#3BB143]'"
+    >
+      {{ toastMessage() }}
+    </div>
+  </div>
+
+  <div class="w-full max-w-md">
+    <div class="bg-[#1E3A5F] bg-opacity-90 backdrop-blur-sm rounded-2xl shadow-2xl border border-[#3E451B]/30">
+      <div class="p-8">
+        <div class="text-center mb-8">
+          <div class="inline-flex items-center justify-center h-16 w-16 rounded-xl bg-[#4B5320] text-white shadow-lg">
+            <span class="text-xl font-bold">SA</span>
+          </div>
+          <h1 class="mt-4 text-2xl font-semibold text-white">Espace de Connexion</h1>
+          <p class="text-sm text-gray-300">Système de gestion - Armée du Sénégal</p>
+        </div>
+
+        <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-5">
+          <!-- Matricule -->
+          <div>
+            <label class="block text-sm font-medium text-gray-200 mb-2">Matricule</label>
+            <input
+              type="text"
+              formControlName="matricule"
+              placeholder="Ex: MIL001"
+              class="w-full px-4 py-3 rounded-lg bg-[#0A1A2F] text-white placeholder-gray-400 border border-[#3E451B]/50 focus:outline-none focus:ring-2 focus:ring-[#4B5320] focus:border-transparent transition-all"
+            />
+          </div>
+
+          <!-- Mot de passe -->
+          <div>
+            <label class="block text-sm font-medium text-gray-200 mb-2">Mot de passe</label>
+            <div class="relative">
+            <input
+                [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              placeholder="••••••••"
+                class="w-full px-4 py-3 pr-12 rounded-lg bg-[#0A1A2F] text-white placeholder-gray-400 border border-[#3E451B]/50 focus:outline-none focus:ring-2 focus:ring-[#4B5320] focus:border-transparent transition-all"
+            />
+              <button
+                type="button"
+                (click)="togglePasswordVisibility()"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-200 focus:outline-none transition-colors"
+                aria-label="Afficher/Masquer le mot de passe"
+              >
+                <!-- Icône œil fermé (masqué) -->
+                <svg
+                  *ngIf="!showPassword()"
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"
+                  ></path>
+                </svg>
+                <!-- Icône œil ouvert (visible) -->
+                <svg
+                  *ngIf="showPassword()"
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                  ></path>
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                  ></path>
+                </svg>
+              </button>
+            </div>
+            <p class="mt-1 text-[11px] text-gray-300">
+              Utilisez votre matricule (ex: ADM000) ou votre email pour vous connecter.
+            </p>
+          </div>
+
+          <!-- Options -->
+          <div class="flex items-center justify-between">
+            <label class="inline-flex items-center space-x-2 text-gray-200">
+              <input type="checkbox" formControlName="remember" class="rounded border-gray-500 text-[#4B5320] focus:ring-[#4B5320]" />
+              <span>Se souvenir de moi</span>
+            </label>
+            <a routerLink="/forget-password" class="text-sm text-gray-300 hover:text-white underline underline-offset-2 cursor-pointer">
+              Mot de passe oublié ?
+            </a>
+          </div>
+
+          <!-- Bouton -->
+          <button
+            type="submit"
+            [disabled]="submitting()"
+            class="w-full inline-flex items-center justify-center px-4 py-3 rounded-lg font-semibold text-white bg-[#4B5320] hover:bg-[#3E451B] disabled:opacity-60 disabled:cursor-not-allowed transition-colors shadow-lg shadow-black/20"
+          >
+            <span *ngIf="!submitting()">Se connecter</span>
+            <span *ngIf="submitting()" class="inline-flex items-center">
+              <svg class="animate-spin h-5 w-5 mr-2 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+              </svg>
+              Connexion...
+            </span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

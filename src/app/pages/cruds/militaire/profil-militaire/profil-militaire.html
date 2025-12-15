@@ -1,0 +1,193 @@
+<div class="p-6 space-y-6 text-greyExtraLight">
+  <div *ngIf="loading" class="py-8 text-center text-greyLight/70 text-sm">
+    Chargement du profil...
+  </div>
+  <div *ngIf="!loading">
+  <!-- Header -->
+  <div class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-5 flex flex-col md:flex-row md:items-center gap-5 shadow-card">
+    <div class="relative">
+      <img
+        class="w-32 h-32 rounded-2xl object-cover border-4 border-primary/40"
+        [src]="personalInfo.photoUrl"
+        alt="Photo profil"
+      />
+      <label class="upload-btn" *ngIf="editingPersonal">
+        <input type="file" accept="image/*" (change)="uploadPhoto($event)" />
+        Changer
+      </label>
+    </div>
+    <div class="flex-1 space-y-2">
+      <p class="text-xs uppercase tracking-[0.3em] text-primary">Profil militaire</p>
+      <h1 class="text-3xl font-semibold text-white">{{ militaryInfo.prenom }} {{ militaryInfo.nom }}</h1>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <span class="pill pill-highlight">{{ militaryInfo.grade }}</span>
+        <span class="pill">{{ militaryInfo.matricule }}</span>
+        <span class="pill">{{ militaryInfo.unite }}</span>
+        <span class="pill pill-success">{{ militaryInfo.statut }}</span>
+      </div>
+      <p class="text-sm text-greyLight/70">Poste habituel : {{ militaryInfo.posteHabituel || '—' }}</p>
+    </div>
+    <div class="flex flex-col gap-2 text-sm text-greyLight/80">
+      <p>Dernière connexion :</p>
+      <p class="text-white font-medium">
+        {{ accountInfo.lastLogin | date: 'EEEE d MMMM yyyy · HH:mm' }}
+      </p>
+      <p class="text-xs text-greyLight/60">{{ accountInfo.lastLoginDevice }}</p>
+      <button class="logout-btn" (click)="logout()">Déconnexion</button>
+    </div>
+  </div>
+
+  <div class="grid lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 space-y-6">
+      <!-- Infos militaires -->
+      <section class="card-section">
+        <header class="section-header">
+          <div>
+            <h2>Informations militaires</h2>
+            <p>Données officielles en lecture seule</p>
+          </div>
+        </header>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          <div class="info-block">
+            <p class="label">Matricule</p>
+            <p class="value">{{ militaryInfo.matricule }}</p>
+          </div>
+          <div class="info-block">
+            <p class="label">Grade</p>
+            <p class="value">{{ militaryInfo.grade }}</p>
+          </div>
+          <div class="info-block">
+            <p class="label">Unité</p>
+            <p class="value">{{ militaryInfo.unite }}</p>
+          </div>
+          <div class="info-block">
+            <p class="label">Fonction</p>
+            <p class="value">{{ militaryInfo.fonction }}</p>
+          </div>
+          <div class="info-block">
+            <p class="label">Statut</p>
+            <p class="value">{{ militaryInfo.statut }}</p>
+          </div>
+          <div class="info-block">
+            <p class="label">Date d’incorporation</p>
+            <p class="value">{{ militaryInfo.dateIncorporation | date: 'dd/MM/yyyy' }}</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Infos personnelles -->
+      <section class="card-section space-y-4">
+        <header class="section-header">
+          <div>
+            <h2>Informations personnelles</h2>
+            <p>Mettre à jour vos coordonnées</p>
+          </div>
+          <div class="flex gap-2">
+            <button class="ghost-btn" *ngIf="editingPersonal" (click)="togglePersonalEdit()">Annuler</button>
+            <button class="primary-btn" (click)="editingPersonal ? savePersonalInfo() : togglePersonalEdit()">
+              {{ editingPersonal ? 'Enregistrer' : 'Modifier' }}
+            </button>
+          </div>
+        </header>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          <label class="form-field">
+            <span>Téléphone</span>
+            <input class="input" [readonly]="!editingPersonal" [(ngModel)]="personalForm.phone" />
+          </label>
+          <label class="form-field">
+            <span>Email</span>
+            <input class="input" type="email" [readonly]="!editingPersonal" [(ngModel)]="personalForm.email" />
+          </label>
+          <label class="form-field md:col-span-2">
+            <span>Adresse</span>
+            <input class="input" [readonly]="!editingPersonal" [(ngModel)]="personalForm.address" />
+          </label>
+          <label class="form-field md:col-span-2">
+            <span>URL photo (optionnel)</span>
+            <input class="input" [readonly]="!editingPersonal" [(ngModel)]="personalForm.photoUrl" />
+          </label>
+        </div>
+        <p *ngIf="personalFeedback" class="feedback" [ngClass]="personalFeedback.type">
+          {{ personalFeedback.text }}
+        </p>
+      </section>
+
+      <!-- Sécurité -->
+      <section class="card-section space-y-4">
+        <header class="section-header">
+          <div>
+            <h2>Sécurité &amp; compte</h2>
+            <p>Identifiants et gestion du mot de passe</p>
+          </div>
+        </header>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+          <div class="info-block">
+            <p class="label">Nom d’utilisateur</p>
+            <p class="value">{{ accountInfo.username }}</p>
+          </div>
+          <div class="info-block">
+            <p class="label">Dernière connexion</p>
+            <p class="value">{{ accountInfo.lastLogin | date: 'dd/MM/yyyy · HH:mm' }}</p>
+          </div>
+          <div class="info-block">
+            <p class="label">Terminal</p>
+            <p class="value">{{ accountInfo.lastLoginDevice }}</p>
+          </div>
+        </div>
+        <div class="password-grid text-sm">
+          <label class="form-field">
+            <span>Ancien mot de passe</span>
+            <input class="input" type="password" [(ngModel)]="passwordForm.current" />
+          </label>
+          <label class="form-field">
+            <span>Nouveau mot de passe</span>
+            <input class="input" type="password" [(ngModel)]="passwordForm.next" />
+          </label>
+          <label class="form-field">
+            <span>Confirmation</span>
+            <input class="input" type="password" [(ngModel)]="passwordForm.confirm" />
+          </label>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <button class="primary-btn" (click)="changePassword()">Changer mon mot de passe</button>
+          <p class="text-xs text-greyLight/60">
+            8 caractères minimum · différent de l’ancien · confirmation identique
+          </p>
+        </div>
+        <p *ngIf="passwordFeedback" class="feedback" [ngClass]="passwordFeedback.type">
+          {{ passwordFeedback.text }}
+        </p>
+      </section>
+    </div>
+
+    <!-- Aside -->
+    <div class="space-y-6">
+      <section class="card-section space-y-4">
+        <h3 class="text-lg font-semibold text-white">Historique des connexions</h3>
+        <p class="text-xs text-greyLight/70">
+          Vérifiez vos dernières connexions pour surveiller tout accès suspect.
+        </p>
+        <div class="space-y-3">
+          <div
+            class="history-entry"
+            *ngFor="let entry of connectionHistory; trackBy: trackByConnection"
+          >
+            <p class="text-sm text-white font-semibold">{{ entry.date | date: 'dd MMM yyyy · HH:mm' }}</p>
+            <p class="text-xs text-greyLight/70">{{ entry.device }} · IP {{ entry.ip }}</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card-section space-y-3 text-sm">
+        <h3 class="text-lg font-semibold text-white">Rappels de sécurité</h3>
+        <ul class="space-y-2 text-greyLight/80">
+          <li>• Ne partagez jamais votre mot de passe ou votre matricule.</li>
+          <li>• Vérifiez vos dernières connexions régulièrement.</li>
+          <li>• En cas de doute, contactez immédiatement votre hiérarchie.</li>
+          <li>• Activez la double authentification dès qu’elle sera disponible.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+  </div>
+</div>

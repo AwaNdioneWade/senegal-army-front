@@ -1,0 +1,108 @@
+<div class="p-6 space-y-6 text-greyExtraLight">
+	<!-- Toast notification -->
+	<div *ngIf="toastMessage" class="fixed top-4 right-4 z-50">
+		<div class="px-4 py-3 rounded-lg shadow-lg text-white min-w-[240px] max-w-[420px] flex items-center gap-3"
+			[ngClass]="{ 'bg-[#3BB143]': toastType === 'success', 'bg-[#D9534F]': toastType === 'error', 'bg-[#F0AD4E]': toastType === 'warning' }">
+			<div class="flex-shrink-0">
+				<svg *ngIf="toastType === 'success'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+				</svg>
+				<svg *ngIf="toastType === 'error'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+				</svg>
+				<svg *ngIf="toastType === 'warning'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01" />
+				</svg>
+			</div>
+			<p class="flex-1 text-sm font-medium">{{ toastMessage }}</p>
+			<button type="button" class="text-white/80 hover:text-white" (click)="toastMessage = null">✕</button>
+		</div>
+	</div>
+	<section class="bg-[#1E3A5F] border border-white/10 rounded-2xl p-5 shadow-card">
+		<div class="flex items-center justify-between">
+			<div>
+				<p class="text-xs uppercase tracking-[0.3em] text-primary">Pointage · Chef de poste</p>
+				<h1 class="text-2xl font-semibold text-white">Pointage du jour</h1>
+				<p class="text-sm text-greyLight/70">Enregistrez les arrivées et les départs des militaires</p>
+			</div>
+			<div class="flex gap-3">
+				<div class="pill">Militaires : {{ total }}</div>
+				<div class="pill pill-success">Présents : {{ presentCount }}</div>
+				<div class="pill pill-warning">Retards : {{ retardCount }}</div>
+				<div class="pill pill-danger">Absents : {{ absentCount }}</div>
+				<div class="pill">Fin validée : {{ finCount }}</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="card-section mt-4">
+		<div class="overflow-x-auto">
+			<table class="w-full text-sm text-left">
+				<thead class="text-xs uppercase tracking-wide text-greyLight/70 bg-white/5">
+					<tr>
+						<th>Matricule</th>
+						<th>Nom &amp; Grade</th>
+						<th>Fonction</th>
+						<th>Heure prévue début</th>
+						<th>Heure réelle début</th>
+						<th>Heure prévue fin</th>
+						<th>Heure réelle fin</th>
+						<th>Statut</th>
+						<th class="text-right">Actions</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr *ngFor="let garde of gardes; trackBy: trackByGarde" class="border-b border-white/5 hover:bg-white/5 transition">
+						<td class="px-3 py-3">{{ garde.matricule }}</td>
+						<td class="px-3 py-3">
+							<p class="text-white font-semibold">{{ garde.prenom }} {{ garde.nom }}</p>
+							<p class="text-xs text-greyLight/70">{{ garde.grade }}</p>
+						</td>
+						<td class="px-3 py-3">{{ garde.fonctionJour || '—' }}</td>
+						<td class="px-3 py-3">{{ garde.heurePrevue || '—' }}</td>
+						<td class="px-3 py-3">
+							<input type="time" [(ngModel)]="garde.heureArrivee" (change)="updateHeureArrivee(garde)" class="w-28 px-2 py-1 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50" />
+						</td>
+						<td class="px-3 py-3">{{ garde.heurePrevueFin || '—' }}</td>
+						<td class="px-3 py-3">
+							<input type="time" [(ngModel)]="garde.heureFin" (change)="updateHeureFin(garde)" class="w-28 px-2 py-1 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50" />
+						</td>
+						<td class="px-3 py-3">
+							<span class="badge" [ngClass]="{'badge-success': garde.statut==='Présent','badge-warning': garde.statut==='En retard','badge-danger': garde.statut==='Absent'}">{{ garde.statut }}</span>
+							<p *ngIf="garde.commentaire" class="text-[11px] text-greyLight/70 mt-1">{{ garde.commentaire }}</p>
+						</td>
+						<td class="px-3 py-3 text-right">
+							<div class="flex items-center justify-end gap-2">
+								<select class="action-select px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none" (change)="onActionSelect($event, garde)">
+									<option value="">Choisir</option>
+									<option value="arrivee" [disabled]="isSelf(garde) || garde.statut==='Présent'">Pointer arrivée</option>
+									<option value="depart" [disabled]="isSelf(garde) || garde.statut!=='Présent'">Pointer départ</option>
+									<option value="absent" [disabled]="isSelf(garde) || garde.statut==='Absent'">Déclarer absent</option>
+									<option value="remarque">Remarque</option>
+								</select>
+							</div>
+						</td>
+					</tr>
+					<tr *ngIf="!loading && gardes.length === 0">
+						<td class="px-3 py-6 text-center" colspan="9">Aucun militaire assigné aujourd'hui.</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+	</section>
+  
+	<!-- Modal (confirm / input) -->
+	<div *ngIf="modalVisible" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+		<div class="bg-navyLight rounded-xl border border-primaryDark/50 shadow-xl p-6 max-w-lg w-full mx-4" (click)="$event.stopPropagation()">
+			<h3 class="text-lg font-semibold text-greyExtraLight mb-2">{{ modalTitle }}</h3>
+			<p class="text-sm text-greyLight/70 mb-4" *ngIf="modalMessage">{{ modalMessage }}</p>
+			<div *ngIf="modalType === 'input'" class="mb-4">
+				<input [(ngModel)]="modalInputValue" class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50" />
+			</div>
+			<div class="flex justify-end gap-2">
+				<button class="ghost-btn" (click)="modalCancel()">Annuler</button>
+				<button class="primary-btn" (click)="modalConfirm()">Confirmer</button>
+			</div>
+		</div>
+	</div>
+</div>

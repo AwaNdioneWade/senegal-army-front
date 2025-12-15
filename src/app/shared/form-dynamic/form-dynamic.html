@@ -1,0 +1,1575 @@
+<div class="min-h-screen bg-navyLight text-greyExtraLight flex">
+  <!-- Sidebar -->
+  <!-- <app-sidebar [activeKey]="activeKey" (navigate)="handleNavigate($event)"></app-sidebar> -->
+
+  <!-- Toast Notification -->
+  <div *ngIf="toastMessage()" class="fixed top-4 right-4 z-50 animate-slide-in-right">
+    <div
+      class="px-4 py-3 rounded-lg shadow-lg text-white min-w-[300px] max-w-[500px] flex items-center gap-3"
+      [ngClass]="{
+        'bg-[#3BB143]': toastType() === 'success',
+        'bg-[#D9534F]': toastType() === 'error',
+        'bg-[#F0AD4E]': toastType() === 'warning'
+      }"
+    >
+      <div class="flex-shrink-0">
+        <svg
+          *ngIf="toastType() === 'success'"
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+        </svg>
+        <svg
+          *ngIf="toastType() === 'error'"
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+        <svg
+          *ngIf="toastType() === 'warning'"
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <p class="flex-1 text-sm font-medium">{{ toastMessage() }}</p>
+      <button
+        type="button"
+        (click)="toastMessage.set(null)"
+        class="flex-shrink-0 text-white/80 hover:text-white transition-colors"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Contenu principal -->
+  <main class="flex-1 h-screen overflow-y-auto bg-navyLight px-6 py-6">
+    <!-- Bouton Retour - Bien visible à gauche -->
+    <div class="mb-4">
+      <button
+        type="button"
+        (click)="goBack()"
+        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary hover:bg-primaryDark text-white text-sm font-medium transition-colors shadow-lg shadow-primary/20 hover:shadow-primary/30"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+        </svg>
+        Retour au dashboard
+      </button>
+    </div>
+
+    <!-- Breadcrumb -->
+    <nav class="flex items-center text-xs text-greyLight mb-4 space-x-1">
+      <ng-container *ngFor="let crumb of breadcrumb; let last = last">
+        <button
+          type="button"
+          class="focus:outline-none"
+          [disabled]="last"
+          (click)="!last && goDashboard()"
+          [ngClass]="last ? 'text-greyExtraLight font-medium cursor-default' : 'text-greyLight hover:text-greyExtraLight cursor-pointer'"
+        >
+          {{ crumb }}
+        </button>
+        <span *ngIf="!last" class="text-greyLight/60">/</span>
+      </ng-container>
+    </nav>
+
+    <!-- En-tête -->
+    <div class="mb-4">
+      <h1 class="text-xl font-semibold text-greyExtraLight">
+        {{ isEditMode ? 'Modifier' : 'Détails' }} — {{ entityLabel }}
+      </h1>
+      <p class="text-xs text-greyLight/80 mt-1" *ngIf="!isEditMode">
+        Consultation des informations d’un {{ entityLabel | lowercase | slice:0:-1 }}.
+      </p>
+      <p class="text-xs text-greyLight/80 mt-1" *ngIf="isEditMode">
+        Mettez à jour les informations puis enregistrez les modifications.
+      </p>
+    </div>
+
+    <!-- Carte formulaire -->
+    <div class="bg-navyLight rounded-2xl border border-primaryDark/40 shadow-card p-6">
+      <div *ngIf="loading" class="py-10 text-center text-greyLight">
+        Chargement...
+      </div>
+
+      <form *ngIf="form" [formGroup]="form" (ngSubmit)="submit()" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Champs communs pour militaires et chefs de poste -->
+        <ng-container *ngIf="entity === 'militaire' || entity === 'chef-poste'">
+          <div>
+            <label class="block text-xs text-greyLight mb-1">
+              Matricule
+              <span *ngIf="id === null" class="text-greyLight/60 text-xs ml-1">(généré automatiquement)</span>
+            </label>
+            <input
+              formControlName="matricule"
+              [readonly]="id === null"
+              placeholder="Sera généré automatiquement après enregistrement"
+              [ngClass]="{
+                'w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary placeholder-gray-500': true,
+                'bg-navy/50 cursor-not-allowed opacity-70': id === null && isEditMode,
+                'bg-navy': id !== null || !isEditMode
+              }"
+            />
+            <p class="text-xs text-greyLight/60 mt-1" *ngIf="id === null">
+              ⓘ Le matricule sera généré automatiquement à partir des premières lettres du prénom et du nom (ex: MAMDIO001) et affiché après l'enregistrement.
+            </p>
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Nom</label>
+            <input
+              formControlName="nom"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Prénom</label>
+            <input
+              formControlName="prenom"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+          </div>
+        </ng-container>
+
+        <!-- Champs pour création/modification d'une garde -->
+        <ng-container *ngIf="entity === 'garde'">
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Militaire <span class="text-[#D9534F]">*</span></label>
+            <select
+              *ngIf="isMilitairesDisponiblesFormValid"
+              formControlName="militaireId"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+              [disabled]="!militairesDisponiblesForm || militairesDisponiblesForm.length === 0 || mode === 'view'"
+              autocomplete="off"
+              data-autofill="false"
+            >
+              <option [ngValue]="null">Sélectionner un militaire</option>
+              <option *ngFor="let mil of militairesDisponiblesForm" [ngValue]="mil.id">
+                {{ mil.matricule }} - {{ mil.nom }} {{ mil.prenom }} ({{ mil.grade || 'N/A' }})
+              </option>
+            </select>
+            <div *ngIf="!isMilitairesDisponiblesFormValid" class="w-full px-3 py-2 rounded-md bg-navy/50 text-greyLight border border-primaryDark/50">
+              Chargement des militaires...
+            </div>
+            <p class="text-xs text-greyLight/60 mt-1" *ngIf="militairesDisponiblesForm.length === 0">
+              ⚠️ Aucun militaire disponible
+            </p>
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Poste <span class="text-[#D9534F]">*</span></label>
+            <select
+              *ngIf="isListePostesValid"
+              formControlName="posteId"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+              [disabled]="mode === 'view'"
+              autocomplete="off"
+              data-autofill="false"
+            >
+              <option [ngValue]="null">Sélectionner un poste</option>
+              <option *ngFor="let poste of listePostes" [ngValue]="poste.id">
+                {{ poste.nom }} ({{ poste.codePoste || 'N/A' }}) - {{ poste.type === 'monovalent' ? 'Monovalent' : 'Polyvalent' }} - {{ poste.unite || 'N/A' }}
+              </option>
+            </select>
+            <div *ngIf="!isListePostesValid" class="w-full px-3 py-2 rounded-md bg-navy/50 text-greyLight border border-primaryDark/50">
+              Chargement des postes...
+            </div>
+            <p class="text-xs text-greyLight/60 mt-1" *ngIf="listePostes.length === 0">
+              ⚠️ Aucun poste disponible
+            </p>
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Date de la garde <span class="text-[#D9534F]">*</span></label>
+            <input
+              type="date"
+              formControlName="dateGarde"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+              [disabled]="mode === 'view'"
+            />
+            <p class="text-xs text-greyLight/60 mt-1">
+              ⓘ Date à laquelle la garde doit être effectuée
+            </p>
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Heure de début <span class="text-[#D9534F]">*</span></label>
+            <input
+              type="time"
+              formControlName="heureDebut"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+              [disabled]="mode === 'view'"
+            />
+            <p class="text-xs text-greyLight/60 mt-1">
+              ⓘ Heure de début de la garde (format HH:MM)
+            </p>
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Heure de fin <span class="text-[#D9534F]">*</span></label>
+            <input
+              type="time"
+              formControlName="heureFin"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+              [disabled]="mode === 'view'"
+            />
+            <p class="text-xs text-greyLight/60 mt-1">
+              ⓘ Heure de fin de la garde (format HH:MM)
+            </p>
+            <p class="text-xs text-[#F0AD4E] mt-1" *ngIf="form?.get('militaireId')?.value && form?.get('dateGarde')?.value && form?.get('heureDebut')?.value && form?.get('heureFin')?.value">
+              ⚠️ Vérification : le militaire ne peut pas avoir plusieurs gardes qui se chevauchent dans le temps
+            </p>
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Fonction</label>
+            <input
+              formControlName="fonctionJour"
+              placeholder="ex: Chef d'équipe, Sentinelle, Rondier"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary placeholder-gray-500"
+              [disabled]="mode === 'view'"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Heure prévue d'arrivée</label>
+            <input
+              type="time"
+              formControlName="heurePrevue"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+              [disabled]="mode === 'view'"
+            />
+            <p class="text-xs text-greyLight/60 mt-1">
+              ⓘ Heure prévue d'arrivée du militaire (peut différer de l'heure de garde)
+            </p>
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Statut</label>
+            <select 
+              formControlName="statut" 
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary"
+              autocomplete="off"
+              data-autofill="false"
+            >
+              <option value="Prévu">Prévu</option>
+              <option value="Présent">Présent</option>
+              <option value="En retard">En retard</option>
+              <option value="Absent">Absent</option>
+              <option value="Remplacé">Remplacé</option>
+              <option value="Fin de garde validée">Fin de garde validée</option>
+            </select>
+          </div>
+          
+          <div *ngIf="id && mode === 'edit'">
+            <label class="block text-xs text-greyLight mb-1">Heure d'arrivée réelle</label>
+            <input
+              type="time"
+              formControlName="heureArrivee"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+            />
+            <p class="text-xs text-greyLight/60 mt-1">
+              ⓘ Heure réelle d'arrivée du militaire (remplie lors de la présence)
+            </p>
+          </div>
+          
+          <div *ngIf="id && mode === 'edit'" class="">
+            <label class="block text-xs text-greyLight mb-1">Réaffecter la garde</label>
+            <div class="flex gap-2 items-center">
+              <select [(ngModel)]="selectedAgentId" [ngModelOptions]="{standalone: true}" class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm">
+                <option value="">Sélectionner un agent</option>
+                <option *ngFor="let a of agents" [value]="a.id">{{ a.grade }} {{ a.prenom }} {{ a.nom }}</option>
+              </select>
+              <button type="button" (click)="reaffecterGarde()" class="px-3 py-2 rounded-md bg-primary hover:bg-primaryDark text-white text-sm">Réaffecter</button>
+            </div>
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="block text-xs text-greyLight mb-1">Commentaire</label>
+            <textarea formControlName="commentaire" rows="3" class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary resize-none"></textarea>
+          </div>
+
+          <div class="md:col-span-2 mt-4">
+            <h4 class="text-sm font-semibold text-greyExtraLight mb-2">Historique de la garde</h4>
+            <div *ngIf="gardeHistory && gardeHistory.length; else noHistory">
+              <div *ngFor="let h of gardeHistory" class="py-2 border-t border-primaryDark/20">
+                <div class="flex items-center justify-between">
+                  <p class="text-xs font-medium text-white">{{ h.label }}</p>
+                  <span class="text-xs text-greyLight/60">{{ h.heure }}</span>
+                </div>
+                <p class="text-xs text-greyLight/70 mt-1">{{ h.details }}</p>
+              </div>
+            </div>
+            <ng-template #noHistory>
+              <p class="text-xs text-greyLight/60">Aucun historique disponible pour cette garde.</p>
+            </ng-template>
+          </div>
+        </ng-container>
+
+        <!-- Champs spécifiques aux militaires -->
+        <ng-container *ngIf="entity === 'militaire'">
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Grade <span class="text-[#D9534F]">*</span></label>
+            <select
+              formControlName="grade"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+              autocomplete="off"
+              data-autofill="false"
+            >
+              <option value="">Sélectionner un grade</option>
+              <option *ngFor="let grade of grades" [value]="grade">{{ grade }}</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Date de naissance</label>
+            <input
+              type="date"
+              formControlName="dateNaissance"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Photo</label>
+            <div class="space-y-2">
+              <!-- Aperçu de l'image (nouvelle ou existante) -->
+              <div *ngIf="getPhotoUrl()" class="mb-2">
+                <img
+                  [src]="getPhotoUrl()"
+                  alt="Photo"
+                  class="w-32 h-32 object-cover rounded-lg border border-primaryDark/50"
+                  (error)="onImageError($event)"
+                />
+                <button
+                  *ngIf="mode === 'edit'"
+                  type="button"
+                  (click)="removePhoto()"
+                  class="mt-2 px-3 py-1.5 rounded-md text-xs text-white bg-[#D9534F] hover:bg-[#D9534F]/80"
+                >
+                  Supprimer la photo
+                </button>
+              </div>
+
+              <!-- Input file -->
+            <input
+                type="file"
+                accept="image/*"
+                (change)="onPhotoSelected($event)"
+                [disabled]="mode === 'view'"
+                class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-white hover:file:bg-primaryDark cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            />
+            </div>
+            <p class="text-xs text-greyLight/60 mt-1">
+              ⓘ Formats acceptés : JPG, PNG, GIF (max 5MB)
+            </p>
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Poste affectation <span class="text-[#D9534F]">*</span></label>
+            <select
+              *ngIf="isListePostesValid"
+              formControlName="posteAffectation"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+              autocomplete="off"
+              data-autofill="false"
+            >
+              <option value="">Sélectionner un poste</option>
+              <option *ngFor="let poste of listePostes" [value]="poste.nom">
+                {{ poste.nom }} ({{ poste.codePoste || 'N/A' }}) - {{ poste.type === 'monovalent' ? 'Monovalent' : 'Polyvalent' }} - {{ poste.unite || 'N/A' }}
+              </option>
+            </select>
+            <div *ngIf="!isListePostesValid" class="w-full px-3 py-2 rounded-md bg-navy/50 text-greyLight border border-primaryDark/50">
+              Chargement des postes...
+            </div>
+            <p class="text-xs text-greyLight/60 mt-1" *ngIf="listePostes.length === 0">
+              ⚠️ Aucun poste actif disponible
+            </p>
+            <p class="text-xs text-greyLight/60 mt-1" *ngIf="listePostes.length > 0 && !form?.get('posteAffectation')?.value">
+              👆 Sélectionnez le poste où ce militaire sera affecté
+            </p>
+            <div class="mt-2 p-2 bg-navy/50 rounded border border-primaryDark/30" *ngIf="form && form.get('posteAffectation')?.value">
+              <p class="text-xs text-greyExtraLight font-medium mb-1">Poste sélectionné :</p>
+              <p class="text-xs text-greyLight">{{ form.get('posteAffectation')?.value }}</p>
+              <p class="text-xs text-greyLight/70 mt-1">
+                Type : <span class="font-medium">{{ getTypePosteForMilitaire() || 'Non déterminé' }}</span>
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Chef de Poste supervisant</label>
+            <select
+              *ngIf="isListeChefsPostesValid"
+              formControlName="chefPosteId"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+              autocomplete="off"
+              data-autofill="false"
+            >
+              <option [ngValue]="null">Aucun chef assigné</option>
+              <option *ngFor="let chef of listeChefsPostes" [ngValue]="chef.user_id ?? chef.id">
+                {{ chef.nom }} {{ chef.prenom }} ({{ chef.matricule }}) - {{ chef.poste || 'N/A' }}
+              </option>
+            </select>
+            <div *ngIf="!isListeChefsPostesValid" class="w-full px-3 py-2 rounded-md bg-navy/50 text-greyLight border border-primaryDark/50">
+              Chargement des chefs de poste...
+            </div>
+            <p class="text-xs text-greyLight/60 mt-1">
+              ⓘ Chef de poste qui supervise ce militaire (optionnel)
+            </p>
+          </div>
+
+          <!-- Section : Ce militaire est chef de poste -->
+          <div class="md:col-span-2 mt-4 pt-4 border-t border-primaryDark/40">
+            <div class="flex items-center gap-2 mb-3">
+              <input
+                type="checkbox"
+                formControlName="estChefPoste"
+                id="estChefPoste"
+                class="w-4 h-4 rounded border-primaryDark/50 bg-navy text-primary focus:ring-2 focus:ring-primary cursor-pointer"
+              />
+              <label for="estChefPoste" class="text-sm font-medium text-greyExtraLight cursor-pointer">
+                Ce militaire est chef de poste
+              </label>
+            </div>
+            <p class="text-xs text-greyLight/60 mb-3">
+              ⓘ Cochez cette case si ce militaire doit également être créé en tant que chef de poste
+            </p>
+
+            <!-- Champs conditionnels pour chef de poste -->
+            <div *ngIf="form?.get('estChefPoste')?.value" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3 p-4 bg-navy/50 rounded-lg border border-primaryDark/30">
+              <div>
+                <label class="block text-xs text-greyLight mb-1">Poste à diriger <span class="text-[#D9534F]">*</span></label>
+                <select
+                  *ngIf="isListePostesValid"
+                  formControlName="posteChef"
+                  class="w-full px-3 py-2 rounded-md bg-[#0A1A2F] text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+                  autocomplete="off"
+                  data-autofill="false"
+                >
+                  <option value="">Sélectionner un poste</option>
+                  <option *ngFor="let poste of listePostes" [value]="poste.nom">
+                    {{ poste.nom }} ({{ poste.codePoste || 'N/A' }}) - {{ poste.type === 'monovalent' ? 'Monovalent' : 'Polyvalent' }} - {{ poste.unite || 'N/A' }}
+                  </option>
+                </select>
+                <div *ngIf="!isListePostesValid" class="w-full px-3 py-2 rounded-md bg-[#0A1A2F]/50 text-greyLight border border-primaryDark/50">
+                  Chargement des postes...
+                </div>
+                <p class="text-xs text-greyLight/60 mt-1" *ngIf="listePostes.length === 0">
+                  ⚠️ Aucun poste disponible
+                </p>
+                <p class="text-xs text-greyLight/60 mt-1" *ngIf="listePostes.length > 0 && !form?.get('posteChef')?.value && !form?.get('posteChef')?.touched">
+                  👆 Sélectionnez le poste où ce militaire sera chef
+                </p>
+                <p *ngIf="form?.get('posteChef')?.invalid && form?.get('posteChef')?.touched" class="text-xs text-[#D9534F] mt-1">
+                  Le poste est obligatoire si ce militaire est chef de poste
+                </p>
+              </div>
+
+              <div>
+                <label class="block text-xs text-greyLight mb-1">Date d'affectation comme chef</label>
+                <input
+                  type="date"
+                  formControlName="dateAffectationChef"
+                  class="w-full px-3 py-2 rounded-md bg-[#0A1A2F] text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+                />
+                <p class="text-xs text-greyLight/60 mt-1">
+                  ⓘ Date à laquelle ce militaire prendra ses fonctions comme chef de poste
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Email</label>
+            <input
+              type="email"
+              formControlName="email"
+              placeholder="email@exemple.com"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary placeholder-gray-500"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Téléphone</label>
+            <input
+              formControlName="telephone"
+              placeholder="770000001"
+              (keypress)="onTelephoneKeyPress($event)"
+              (blur)="form?.get('telephone')?.markAsTouched()"
+              maxlength="9"
+              [ngClass]="{
+                'w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border focus:outline-none focus:ring-2 focus:ring-primary placeholder-gray-500': true,
+                'border-[#D9534F]': form?.get('telephone')?.invalid && form?.get('telephone')?.touched,
+                'border-primaryDark/50': !form?.get('telephone')?.invalid || !form?.get('telephone')?.touched
+              }"
+            />
+            <p class="text-xs text-greyLight/60 mt-1">
+              ⓘ Format : 9 chiffres commençant par 77, 78, 76 ou 70 (ex: 770000001)
+            </p>
+            <p *ngIf="form?.get('telephone')?.invalid && form?.get('telephone')?.touched" class="text-xs text-[#D9534F] mt-1">
+              {{ form?.get('telephone')?.errors?.['telephoneSenegalais']?.message || 'Numéro de téléphone invalide' }}
+            </p>
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Statut du compte <span class="text-[#D9534F]">*</span></label>
+            <select
+              formControlName="statutCompte"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+              autocomplete="off"
+              data-autofill="false"
+            >
+              <option value="actif">Actif</option>
+              <option value="inactif">Inactif</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Statut opérationnel</label>
+            <select
+              formControlName="statut"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+              autocomplete="off"
+              data-autofill="false"
+            >
+              <option value="">Sélectionner un statut</option>
+              <option *ngFor="let s of statuts" [value]="s">{{ s }}</option>
+            </select>
+            <p class="text-xs text-greyLight/60 mt-1">
+              ⓘ Statut opérationnel : Présent, Absent, En retard, En garde, etc.
+            </p>
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="block text-xs text-greyLight mb-1">Notes ou remarques</label>
+            <textarea
+              formControlName="notes"
+              rows="3"
+              placeholder="Notes, remarques ou informations complémentaires sur ce militaire"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary resize-none placeholder-gray-500"
+            ></textarea>
+          </div>
+
+          <!-- Section : Affectation de gardes -->
+          <div class="md:col-span-2 mt-4 pt-4 border-t border-primaryDark/30" *ngIf="entity === 'militaire'">
+            <div class="mb-4">
+              <h3 class="text-sm font-medium text-greyLight mb-2">
+                Affectation de gardes
+                <span *ngIf="id === null" class="text-xs text-greyLight/60">(optionnel)</span>
+              </h3>
+              <p class="text-xs text-greyLight/60 mb-3" *ngIf="id === null">
+                Vous pouvez optionnellement affecter ce militaire à plusieurs gardes lors de sa création. Chaque garde doit avoir une date et des heures différentes.
+              </p>
+              <p class="text-xs text-greyLight/60 mb-3" *ngIf="id !== null">
+                Liste des gardes affectées à ce militaire. Vous pouvez ajouter de nouvelles gardes ou supprimer des gardes existantes.
+              </p>
+            </div>
+
+            <!-- Formulaire d'ajout d'une garde (visible uniquement en mode édition) -->
+            <div class="bg-navy rounded-lg p-4 border border-primaryDark/50 mb-4" *ngIf="mode === 'edit'">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs text-greyLight mb-1">Poste de garde <span class="text-[#D9534F]">*</span></label>
+                  <select
+                    *ngIf="isListePostesValid"
+                    [(ngModel)]="nouvelleGardeTemp.posteId"
+                    [ngModelOptions]="{standalone: true}"
+                    class="w-full px-3 py-2 rounded-md bg-[#0A1A2F] text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+                    autocomplete="off"
+                    data-autofill="false"
+                  >
+                    <option [ngValue]="null">Sélectionner un poste</option>
+                    <option *ngFor="let poste of listePostes" [ngValue]="poste.id">
+                      {{ poste.nom }} ({{ poste.codePoste || 'N/A' }})
+                    </option>
+                  </select>
+                  <div *ngIf="!isListePostesValid" class="w-full px-3 py-2 rounded-md bg-[#0A1A2F]/50 text-greyLight border border-primaryDark/50">
+                    Chargement des postes...
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs text-greyLight mb-1">Date de la garde <span class="text-[#D9534F]">*</span></label>
+                  <input
+                    type="date"
+                    [(ngModel)]="nouvelleGardeTemp.dateGarde"
+                    [ngModelOptions]="{standalone: true}"
+                    class="w-full px-3 py-2 rounded-md bg-[#0A1A2F] text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label class="block text-xs text-greyLight mb-1">Heure début <span class="text-[#D9534F]">*</span></label>
+                  <input
+                    type="time"
+                    [(ngModel)]="nouvelleGardeTemp.heureDebut"
+                    [ngModelOptions]="{standalone: true}"
+                    class="w-full px-3 py-2 rounded-md bg-[#0A1A2F] text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label class="block text-xs text-greyLight mb-1">Heure fin <span class="text-[#D9534F]">*</span></label>
+                  <input
+                    type="time"
+                    [(ngModel)]="nouvelleGardeTemp.heureFin"
+                    [ngModelOptions]="{standalone: true}"
+                    class="w-full px-3 py-2 rounded-md bg-[#0A1A2F] text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label class="block text-xs text-greyLight mb-1">Fonction</label>
+                  <input
+                    [(ngModel)]="nouvelleGardeTemp.fonctionJour"
+                    [ngModelOptions]="{standalone: true}"
+                    placeholder="ex: Chef d'équipe, Sentinelle"
+                    class="w-full px-3 py-2 rounded-md bg-[#0A1A2F] text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary placeholder-gray-500"
+                  />
+                </div>
+
+                <div>
+                  <label class="block text-xs text-greyLight mb-1">Heure prévue</label>
+                  <input
+                    type="time"
+                    [(ngModel)]="nouvelleGardeTemp.heurePrevue"
+                    [ngModelOptions]="{standalone: true}"
+                    class="w-full px-3 py-2 rounded-md bg-[#0A1A2F] text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label class="block text-xs text-greyLight mb-1">Statut</label>
+                  <select 
+                    [(ngModel)]="nouvelleGardeTemp.statut" 
+                    [ngModelOptions]="{standalone: true}"
+                    class="w-full px-3 py-2 rounded-md bg-[#0A1A2F] text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary"
+                    autocomplete="off"
+                    data-autofill="false"
+                  >
+                    <option value="Prévu">Prévu</option>
+                    <option value="Présent">Présent</option>
+                    <option value="En retard">En retard</option>
+                    <option value="Absent">Absent</option>
+                    <option value="Remplacé">Remplacé</option>
+                  </select>
+                </div>
+
+                <div class="md:col-span-2">
+                  <label class="block text-xs text-greyLight mb-1">Commentaire</label>
+                  <textarea 
+                    [(ngModel)]="nouvelleGardeTemp.commentaire"
+                    [ngModelOptions]="{standalone: true}"
+                    rows="2" 
+                    placeholder="Commentaire optionnel"
+                    class="w-full px-3 py-2 rounded-md bg-[#0A1A2F] text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary resize-none placeholder-gray-500"
+                  ></textarea>
+                </div>
+
+                <!-- Récapitulatif des erreurs de validation pour le formulaire "Ajouter garde" -->
+                <div
+                  *ngIf="hasGardeValidationErrors()"
+                  class="md:col-span-2 p-3 bg-[#F0AD4E]/10 border border-[#F0AD4E]/30 rounded-lg"
+                >
+                  <div class="flex items-start gap-2 mb-2">
+                    <svg class="w-4 h-4 text-[#F0AD4E] flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <div class="flex-1">
+                      <p class="text-xs font-semibold text-[#F0AD4E] mb-1.5">
+                        Des champs doivent être remplis avant d'ajouter la garde
+                      </p>
+                      <ul class="space-y-1">
+                        <li *ngFor="let error of getGardeValidationErrors()" class="flex items-start gap-1.5">
+                          <span class="text-[#F0AD4E] text-[10px] mt-0.5">•</span>
+                          <span class="text-[11px] text-greyLight/80">
+                            <span class="font-medium text-greyExtraLight">{{ error.label }} :</span> {{ error.error }}
+                          </span>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-end">
+                  <button
+                    type="button"
+                    (click)="ajouterGardeTemp()"
+                    [disabled]="!canAddGarde"
+                    class="w-full px-3 py-2 rounded-md text-sm text-white bg-[#3BB143] hover:bg-[#3BB143]/80 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                    title="Ajouter cette garde à la liste"
+                  >
+                    <span *ngIf="canAddGarde">+ Ajouter garde</span>
+                    <span *ngIf="!canAddGarde">⏸ Ajouter garde</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Liste des gardes (existantes + nouvelles) -->
+            <div *ngIf="gardesTemp.length > 0 || gardesExistantes.length > 0" class="space-y-2 mb-4">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <p class="text-sm font-semibold text-greyExtraLight">
+                    Gardes affectées ({{ gardesExistantes.length + gardesTemp.length }})
+                  </p>
+                  <p class="text-xs text-[#3BB143] mt-1" *ngIf="id === null && gardesTemp.length > 0">
+                    ✓ Ces gardes seront créées lors de l'enregistrement du militaire
+                  </p>
+                  <p class="text-xs text-greyLight/60 mt-1" *ngIf="id !== null">
+                    {{ gardesExistantes.length }} garde(s) existante(s){{ gardesTemp.length > 0 ? ' + ' + gardesTemp.length + ' nouvelle(s)' : '' }}
+                  </p>
+                </div>
+                <span class="px-2 py-1 rounded text-xs font-medium bg-[#3BB143]/20 text-[#3BB143]" *ngIf="id === null && gardesTemp.length > 0">
+                  En attente
+                </span>
+              </div>
+              
+              <!-- Gardes existantes (en mode édition/prévisualisation) -->
+              <div class="space-y-2" *ngIf="gardesExistantes.length > 0">
+                <div
+                  *ngFor="let garde of gardesExistantes; let i = index"
+                  class="bg-navy rounded-lg p-3 border border-primaryDark/50 flex items-center justify-between hover:border-primary/50 transition-colors"
+                >
+                  <div class="flex items-center gap-3 flex-1">
+                    <div class="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold text-sm">
+                      {{ garde.poste?.nom?.charAt(0) || 'P' }}
+                    </div>
+                    <div class="flex-1">
+                      <p class="text-sm text-greyExtraLight font-medium">{{ garde.poste?.nom || 'Poste inconnu' }}</p>
+                      <p class="text-xs text-greyLight mt-0.5">
+                        {{ garde.dateGarde | date:'dd/MM/yyyy' }} | {{ garde.heureDebut }} - {{ garde.heureFin }} | {{ garde.statut }}
+                      </p>
+                      <p class="text-xs text-greyLight/70 mt-0.5" *ngIf="garde.fonctionJour">
+                        Fonction : {{ garde.fonctionJour }}
+                      </p>
+                      <p class="text-xs text-greyLight/70 mt-0.5" *ngIf="garde.commentaire">
+                        Commentaire : {{ garde.commentaire }}
+                      </p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-1 rounded text-xs font-medium bg-primary/20 text-primary" *ngIf="id !== null">
+                      Existante
+                    </span>
+                    <button
+                      *ngIf="mode === 'edit'"
+                      type="button"
+                      (click)="supprimerGardeExistante(garde.id!)"
+                      class="px-3 py-1.5 rounded text-xs text-white bg-[#D9534F] hover:bg-[#D9534F]/80 transition-colors"
+                      title="Supprimer cette garde"
+                    >
+                      ✕ Supprimer
+                    </button>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Nouvelles gardes à créer -->
+              <div class="space-y-2" *ngIf="gardesTemp.length > 0">
+                <div
+                  *ngFor="let garde of gardesTemp; let i = index"
+                  class="bg-navy rounded-lg p-3 border border-primaryDark/50 flex items-center justify-between hover:border-primary/50 transition-colors"
+                >
+                  <div class="flex items-center gap-3 flex-1">
+                    <div class="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold text-sm">
+                      {{ garde.posteNom?.charAt(0) || 'P' }}
+                    </div>
+                    <div class="flex-1">
+                      <p class="text-sm text-greyExtraLight font-medium">{{ garde.posteNom }}</p>
+                      <p class="text-xs text-greyLight mt-0.5">
+                        {{ garde.dateGarde | date:'dd/MM/yyyy' }} | {{ garde.heureDebut }} - {{ garde.heureFin }} | {{ garde.statut }}
+                      </p>
+                      <p class="text-xs text-greyLight/70 mt-0.5" *ngIf="garde.fonctionJour">
+                        Fonction : {{ garde.fonctionJour }}
+                      </p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-1 rounded text-xs font-medium bg-[#3BB143]/20 text-[#3BB143]" *ngIf="id === null">
+                      Nouvelle
+                    </span>
+                    <button
+                      *ngIf="mode === 'edit'"
+                      type="button"
+                      (click)="supprimerGardeTemp(i)"
+                      class="px-3 py-1.5 rounded text-xs text-white bg-[#D9534F] hover:bg-[#D9534F]/80 transition-colors"
+                      title="Retirer cette garde de la liste"
+                    >
+                      ✕ Supprimer
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Message si aucune garde -->
+            <div *ngIf="gardesTemp.length === 0 && gardesExistantes.length === 0" class="bg-navy/50 rounded-lg p-4 border border-primaryDark/30 text-center mb-4">
+              <p class="text-sm text-greyLight/70">
+                💡 Aucune garde affectée pour le moment.
+              </p>
+              <p class="text-xs text-greyLight/60 mt-1" *ngIf="mode === 'edit'">
+                Remplissez les champs ci-dessus et cliquez sur "Ajouter garde" pour créer une garde.
+              </p>
+              <p class="text-xs text-greyLight/60 mt-1" *ngIf="mode === 'view'">
+                Ce militaire n'a aucune garde affectée.
+              </p>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- Champs spécifiques aux chefs de poste -->
+        <ng-container *ngIf="entity === 'chef-poste'">
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Genre</label>
+            <select
+              formControlName="genre"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+              autocomplete="off"
+              data-autofill="false"
+            >
+              <option value="H">Homme (H)</option>
+              <option value="F">Femme (F)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Date de naissance</label>
+            <input
+              type="date"
+              formControlName="dateNaissance"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Téléphone professionnel <span class="text-[#D9534F]">*</span></label>
+            <input
+              formControlName="telephone"
+              placeholder="770000101"
+              (keypress)="onTelephoneKeyPress($event)"
+              (blur)="form?.get('telephone')?.markAsTouched()"
+              maxlength="9"
+              [ngClass]="{
+                'w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border focus:outline-none focus:ring-2 focus:ring-primary placeholder-gray-500': true,
+                'border-[#D9534F]': form?.get('telephone')?.invalid && form?.get('telephone')?.touched,
+                'border-primaryDark/50': !form?.get('telephone')?.invalid || !form?.get('telephone')?.touched
+              }"
+            />
+            <p class="text-xs text-greyLight/60 mt-1">
+              ⓘ Format : 9 chiffres commençant par 77, 78, 76 ou 70 (ex: 770000101)
+            </p>
+            <p *ngIf="form?.get('telephone')?.invalid && form?.get('telephone')?.touched" class="text-xs text-[#D9534F] mt-1">
+              {{ form?.get('telephone')?.errors?.['telephoneSenegalais']?.message || (form?.get('telephone')?.errors?.['required'] ? 'Le téléphone professionnel est obligatoire' : 'Numéro de téléphone invalide') }}
+            </p>
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Poste à affecter <span class="text-[#D9534F]">*</span></label>
+            <select
+              *ngIf="isListePostesValid"
+              formControlName="poste"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+              autocomplete="off"
+              data-autofill="false"
+            >
+              <option value="">Sélectionner un poste</option>
+              <option *ngFor="let poste of listePostes" [value]="poste.nom">
+                {{ poste.nom }} ({{ poste.codePoste || 'N/A' }}) - {{ poste.type === 'monovalent' ? 'Monovalent' : 'Polyvalent' }} - {{ poste.unite || 'N/A' }}
+              </option>
+            </select>
+            <div *ngIf="!isListePostesValid" class="w-full px-3 py-2 rounded-md bg-navy/50 text-greyLight border border-primaryDark/50">
+              Chargement des postes...
+            </div>
+            <p class="text-xs text-greyLight/60 mt-1" *ngIf="listePostes.length === 0">
+              ⚠️ Aucun poste actif disponible
+            </p>
+            <p class="text-xs text-greyLight/60 mt-1" *ngIf="listePostes.length > 0 && !form?.get('poste')?.value">
+              👆 Sélectionnez le poste où ce chef sera affecté
+            </p>
+            <div class="mt-2 p-2 bg-navy/50 rounded border border-primaryDark/30" *ngIf="form && form.get('poste')?.value">
+              <p class="text-xs text-greyExtraLight font-medium mb-1">Poste sélectionné :</p>
+              <p class="text-xs text-greyLight">{{ form.get('poste')?.value }}</p>
+              <p class="text-xs text-greyLight/70 mt-1">
+                Type : <span class="font-medium">{{ getTypePosteSelected() || 'Non déterminé' }}</span>
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Date d'affectation</label>
+            <input
+              type="date"
+              formControlName="dateAffectation"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Quart de travail</label>
+            <select
+              formControlName="quartTravail"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+              autocomplete="off"
+              data-autofill="false"
+            >
+              <option value="">Non spécifié</option>
+              <option value="Jour">Jour</option>
+              <option value="Nuit">Nuit</option>
+              <option value="Mixte">Mixte</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Email</label>
+            <input
+              type="email"
+              formControlName="email"
+              placeholder="email@exemple.com"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary placeholder-gray-500"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Statut du compte <span class="text-[#D9534F]">*</span></label>
+            <select
+              formControlName="statutCompte"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+              autocomplete="off"
+              data-autofill="false"
+            >
+              <option value="actif">Actif</option>
+              <option value="désactivé">Désactivé</option>
+              <option value="en attente">En attente</option>
+            </select>
+          </div>
+        </ng-container>
+
+        <!-- Champs spécifiques aux postes -->
+        <ng-container *ngIf="entity === 'poste'">
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Nom du poste <span class="text-[#D9534F]">*</span></label>
+            <input
+              formControlName="nom"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">
+              Code poste
+              <span class="text-greyLight/60 text-xs ml-1">(généré automatiquement)</span>
+            </label>
+            <input
+              formControlName="codePoste"
+              [readonly]="true"
+              placeholder="Sera généré automatiquement après enregistrement"
+              [ngClass]="{
+                'w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary placeholder-gray-500': true,
+                'bg-navy/50 cursor-not-allowed opacity-70': true
+              }"
+            />
+            <p class="text-xs text-greyLight/60 mt-1">
+              ⓘ Le code poste sera généré automatiquement à partir du nom du poste et affiché après l'enregistrement.
+            </p>
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Type <span class="text-[#D9534F]">*</span></label>
+            <select
+              formControlName="type"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+              autocomplete="off"
+              data-autofill="false"
+            >
+              <option value="polyvalent">Polyvalent (plusieurs responsables permanents possibles)</option>
+              <option value="monovalent">Monovalent (1 seul responsable permanent - chef de poste)</option>
+            </select>
+            <p class="text-xs text-greyLight/60 mt-1">
+              <span *ngIf="form?.get('type')?.value === 'monovalent'">
+                ⓘ Monovalent = 1 seul chef responsable. Les militaires peuvent être affectés pour les gardes/planning.
+              </span>
+              <span *ngIf="form?.get('type')?.value === 'polyvalent'">
+                ⓘ Polyvalent = plusieurs militaires peuvent être affectés en permanence.
+              </span>
+            </p>
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Statut <span class="text-[#D9534F]">*</span></label>
+            <select
+              formControlName="statut"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+              autocomplete="off"
+              data-autofill="false"
+            >
+              <option value="actif">Actif</option>
+              <option value="inactif">Inactif</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs text-greyLight mb-1">Chef de poste</label>
+            <select
+              *ngIf="isListeChefsPostesValid"
+              formControlName="chefPosteId"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+              autocomplete="off"
+              data-autofill="false"
+            >
+              <option [value]="null">Aucun chef assigné</option>
+              <option *ngFor="let chef of listeChefsPostes" [value]="chef.id">
+                {{ chef.nom }} {{ chef.prenom }} ({{ chef.matricule }})
+              </option>
+            </select>
+            <div *ngIf="!isListeChefsPostesValid" class="w-full px-3 py-2 rounded-md bg-navy/50 text-greyLight border border-primaryDark/50">
+              Chargement des chefs de poste...
+            </div>
+          </div>
+
+          <!-- Section Affectations (pour création/modification) -->
+          <div class="md:col-span-2 mt-6 pt-6 border-t border-primaryDark/40" *ngIf="isEditMode && entity === 'poste'">
+            <div class="mb-4">
+              <h4 class="text-md font-semibold text-greyExtraLight mb-2">Affecter des militaires</h4>
+              <p class="text-xs text-greyLight/70 mb-3">
+                <span *ngIf="form?.get('type')?.value === 'monovalent' && form?.get('chefPosteId')?.value">
+                  ⓘ Poste monovalent avec chef : vous pouvez affecter plusieurs militaires pour les gardes/planning.
+                </span>
+                <span *ngIf="form?.get('type')?.value === 'monovalent' && !form?.get('chefPosteId')?.value">
+                  ⓘ Poste monovalent sans chef : vous pouvez affecter 1 seul militaire permanent.
+                </span>
+                <span *ngIf="form?.get('type')?.value === 'polyvalent'">
+                  ⓘ Poste polyvalent : plusieurs militaires peuvent être affectés en permanence.
+                </span>
+              </p>
+            </div>
+
+            <!-- Affectations existantes (mode modification uniquement) -->
+            <div *ngIf="id && affectationsActives.length > 0" class="mb-4">
+              <p class="text-xs text-greyLight/80 mb-2">Affectations existantes (en cours) :</p>
+              <div class="space-y-2">
+                <div
+                  *ngFor="let aff of affectationsActives"
+                  class="bg-navy rounded-lg p-3 border border-primaryDark/50 flex items-center gap-3"
+                >
+                  <div class="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold text-xs">
+                    {{ aff.militaireNom?.charAt(0) || '' }}{{ aff.militairePrenom?.charAt(0) || '' }}
+                  </div>
+                  <div class="flex-1">
+                    <p class="text-sm text-greyExtraLight font-medium">{{ aff.militaireNom }} {{ aff.militairePrenom }}</p>
+                    <p class="text-xs text-greyLight">Depuis le {{ aff.dateDebut | date:'dd/MM/yyyy' }}</p>
+                  </div>
+                  <span class="px-2 py-0.5 rounded text-xs font-medium bg-[#3BB143]/20 text-[#3BB143]">
+                    Actif
+                  </span>
+                </div>
+              </div>
+              <p class="text-xs text-greyLight/60 mt-2 italic">
+                💡 Les affectations existantes sont conservées. Vous pouvez ajouter de nouvelles affectations ci-dessous.
+              </p>
+            </div>
+
+            <!-- Formulaire d'ajout d'affectation -->
+            <div class="bg-navy rounded-lg p-4 border border-primaryDark/50 mb-4">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs text-greyLight mb-1">Militaire <span class="text-[#D9534F]">*</span></label>
+                  <select
+                    *ngIf="isMilitairesDisponiblesFormValid"
+                    [(ngModel)]="nouvelleAffectationTemp.militaireId"
+                    [ngModelOptions]="{standalone: true}"
+                    (ngModelChange)="onMilitaireChange($event)"
+                    class="w-full px-3 py-2 rounded-md bg-[#0A1A2F] text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+                    [disabled]="!militairesDisponiblesForm || militairesDisponiblesForm.length === 0"
+                    autocomplete="off"
+                    data-autofill="false"
+                  >
+                    <option [ngValue]="null">Sélectionner un militaire</option>
+                    <option *ngFor="let mil of militairesDisponiblesForm" [ngValue]="mil.id">
+                      {{ mil.matricule }} - {{ mil.nom }} {{ mil.prenom }} ({{ mil.grade || 'N/A' }})
+                    </option>
+                  </select>
+                  <div *ngIf="!isMilitairesDisponiblesFormValid" class="w-full px-3 py-2 rounded-md bg-[#0A1A2F]/50 text-greyLight border border-primaryDark/50">
+                    Chargement des militaires...
+                  </div>
+                  <p class="text-xs text-greyLight/60 mt-1" *ngIf="militairesDisponiblesForm.length === 0">
+                    ⚠️ Aucun militaire disponible (tous déjà affectés ou inactifs)
+                  </p>
+                  <p class="text-xs text-greyLight/60 mt-1" *ngIf="militairesDisponiblesForm.length > 0 && !nouvelleAffectationTemp.militaireId">
+                    👆 Sélectionnez un militaire dans la liste
+                  </p>
+                  <p class="text-xs text-[#3BB143] mt-1" *ngIf="militairesDisponiblesForm.length > 0 && nouvelleAffectationTemp.militaireId">
+                    ✓ Militaire sélectionné
+                  </p>
+                </div>
+
+                <div>
+                  <label class="block text-xs text-greyLight mb-1">Date début <span class="text-[#D9534F]">*</span></label>
+                  <input
+                    type="date"
+                    [(ngModel)]="nouvelleAffectationTemp.dateDebut"
+                    [ngModelOptions]="{standalone: true}"
+                    class="w-full px-3 py-2 rounded-md bg-[#0A1A2F] text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+                  />
+                  <p class="text-xs text-greyLight/60 mt-1" *ngIf="!nouvelleAffectationTemp.dateDebut || nouvelleAffectationTemp.dateDebut.trim() === ''">
+                    👆 Sélectionnez une date de début
+                  </p>
+                  <p class="text-xs text-[#3BB143] mt-1" *ngIf="nouvelleAffectationTemp.dateDebut && nouvelleAffectationTemp.dateDebut.trim() !== ''">
+                    ✓ Date sélectionnée : {{ nouvelleAffectationTemp.dateDebut | date:'dd/MM/yyyy' }}
+                  </p>
+                </div>
+
+                <div class="flex items-end">
+                  <button
+                    type="button"
+                    (click)="ajouterAffectationTemp()"
+                    [disabled]="!canAddAffectation"
+                    class="w-full px-3 py-2 rounded-md text-sm text-white bg-[#3BB143] hover:bg-[#3BB143]/80 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                    [title]="canAddAffectation ? 'Ajouter cette affectation à la liste' : (!nouvelleAffectationTemp.militaireId ? 'Sélectionnez un militaire' : (!nouvelleAffectationTemp.dateDebut ? 'Sélectionnez une date' : 'Aucun militaire disponible'))"
+                  >
+                    <span *ngIf="canAddAffectation">+ Ajouter</span>
+                    <span *ngIf="!canAddAffectation">⏸ Ajouter</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Liste des Nouvelles affectations à créer -->
+            <div *ngIf="affectationsTemp.length > 0" class="space-y-2 mb-4">
+              <div class="flex items-center justify-between mb-3">
+                <p class="text-sm font-semibold text-greyExtraLight">
+                  Nouvelles affectations à créer ({{ affectationsTemp.length }})
+                </p>
+                <span class="px-2 py-1 rounded text-xs font-medium bg-[#3BB143]/20 text-[#3BB143]">
+                  En attente
+                </span>
+              </div>
+              <div class="space-y-2">
+                <div
+                  *ngFor="let aff of affectationsTemp; let i = index"
+                  class="bg-navy rounded-lg p-3 border border-primaryDark/50 flex items-center justify-between hover:border-primary/50 transition-colors"
+                >
+                  <div class="flex items-center gap-3 flex-1">
+                    <div class="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold text-sm">
+                      {{ aff.militaireNom?.charAt(0) || '' }}{{ (aff.militaireNom?.split(' ') || [])[1]?.charAt(0) || '' }}
+                    </div>
+                    <div class="flex-1">
+                      <p class="text-sm text-greyExtraLight font-medium">{{ aff.militaireNom }}</p>
+                      <p class="text-xs text-greyLight mt-0.5">
+                        Date début : {{ aff.dateDebut | date:'dd/MM/yyyy' }} | Statut : {{ aff.statutAffectation }}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    (click)="supprimerAffectationTemp(i)"
+                    class="px-3 py-1.5 rounded text-xs text-white bg-[#D9534F] hover:bg-[#D9534F]/80 transition-colors ml-2"
+                    title="Retirer cette affectation de la liste"
+                  >
+                    ✕ Supprimer
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Message si aucune affectation -->
+            <div *ngIf="affectationsTemp.length === 0" class="bg-navy/50 rounded-lg p-4 border border-primaryDark/30 text-center mb-4">
+              <p class="text-sm text-greyLight/70">
+                💡 Aucune affectation ajoutée pour le moment.
+              </p>
+              <p class="text-xs text-greyLight/60 mt-1">
+                Sélectionnez un militaire et une date, puis cliquez sur "Ajouter" pour créer une affectation.
+              </p>
+            </div>
+          </div>
+          
+
+          <div class="md:col-span-2">
+            <label class="block text-xs text-greyLight mb-1">Description</label>
+            <textarea
+              formControlName="description"
+              rows="3"
+              placeholder="Détails des missions associées au poste"
+              class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary resize-none placeholder-gray-500"
+            ></textarea>
+          </div>
+        </ng-container>
+
+        <!-- Récapitulatif des erreurs de validation -->
+        <div
+          *ngIf="isEditMode && hasValidationErrors()"
+          class="md:col-span-2 mt-4 p-4 bg-[#F0AD4E]/10 border border-[#F0AD4E]/30 rounded-lg"
+        >
+          <div class="flex items-start gap-3 mb-3">
+            <svg class="w-5 h-5 text-[#F0AD4E] flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <div class="flex-1">
+              <h4 class="text-sm font-semibold text-[#F0AD4E] mb-2">
+                Des erreurs doivent être corrigées avant l'enregistrement
+              </h4>
+              <p class="text-xs text-greyLight/80 mb-3">
+                Veuillez corriger les champs suivants pour pouvoir enregistrer :
+              </p>
+              <ul class="space-y-2">
+                <li *ngFor="let error of getValidationErrors()" class="flex items-start gap-2">
+                  <span class="text-[#F0AD4E] mt-0.5">•</span>
+                  <div class="flex-1">
+                    <span class="text-xs font-medium text-greyExtraLight">{{ error.label }} :</span>
+                    <ul class="ml-4 mt-1 space-y-1">
+                      <li *ngFor="let errMsg of error.errors" class="text-xs text-greyLight/70">
+                        - {{ errMsg }}
+                      </li>
+                    </ul>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="md:col-span-2 flex justify-end mt-2" *ngIf="isEditMode">
+          <button
+            type="submit"
+            [disabled]="loading || (form && form.invalid)"
+            class="px-4 py-2 rounded-md bg-primary hover:bg-primaryDark text-white text-sm disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2 transition-all"
+          >
+            <svg
+              *ngIf="loading"
+              class="animate-spin h-4 w-4 text-white"
+              fill="none"
+              viewBox="0 0 24 24"
+            >
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path
+                class="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+              ></path>
+            </svg>
+            <span *ngIf="!loading">Enregistrer</span>
+            <span *ngIf="loading">Enregistrement...</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Informations supplémentaires pour les chefs de poste -->
+      <ng-container *ngIf="entity === 'chef-poste' && id">
+        <div class="mt-6 pt-6 border-t border-primaryDark/40">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold text-greyExtraLight">Actions administratives</h3>
+          </div>
+          <div class="bg-navy rounded-lg p-4 border border-primaryDark/50">
+            <div class="flex items-center gap-4">
+              <button
+                type="button"
+                (click)="resetPasswordChefPoste()"
+                class="px-4 py-2 rounded-md text-sm text-white bg-[#F0AD4E] hover:bg-[#F0AD4E]/80"
+              >
+                🔑 Réinitialiser le mot de passe
+              </button>
+              <p class="text-xs text-greyLight/70 flex-1">
+                Un nouveau mot de passe sera généré et envoyé par email au chef de poste.
+              </p>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- Informations chef de poste et affectations (pour les postes) -->
+      <ng-container *ngIf="entity === 'poste' && id">
+        <div class="mt-6 pt-6 border-t border-primaryDark/40" *ngIf="chefPosteActuel">
+          <h3 class="text-lg font-semibold text-greyExtraLight mb-3">Chef de poste assigné</h3>
+          <div class="bg-navy rounded-lg p-4 border border-primaryDark/50">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold">
+                {{ chefPosteActuel.nom.charAt(0) }}{{ chefPosteActuel.prenom.charAt(0) }}
+              </div>
+              <div>
+                <p class="text-greyExtraLight font-medium">{{ chefPosteActuel.nom }} {{ chefPosteActuel.prenom }}</p>
+                <p class="text-greyLight text-xs">Matricule: {{ chefPosteActuel.matricule }}</p>
+                <p class="text-greyLight text-xs" *ngIf="chefPosteActuel.email">Email: {{ chefPosteActuel.email }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tableau des affectations -->
+        <div class="mt-6 pt-6 border-t border-primaryDark/40">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-lg font-semibold text-greyExtraLight">Militaires affectés pour gardes/planning</h3>
+              <p class="text-xs text-greyLight/70 mt-1">
+                <span *ngIf="form?.get('type')?.value === 'monovalent'">
+                  Poste monovalent : 1 seul responsable permanent (chef de poste). Les militaires ci-dessous sont assignés pour les gardes/planning.
+                </span>
+                <span *ngIf="form?.get('type')?.value === 'polyvalent'">
+                  Poste polyvalent : plusieurs militaires peuvent être affectés en permanence.
+                </span>
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                (click)="ouvrirModalAffectation()"
+                class="px-3 py-1.5 rounded-md text-xs text-white bg-[#3BB143] hover:bg-[#3BB143]/80"
+              >
+                + Affecter un militaire
+              </button>
+              <button
+                type="button"
+                (click)="loadAffectations(id!)"
+                class="px-3 py-1.5 rounded-md text-xs text-greyExtraLight bg-primary hover:bg-primaryDark"
+              >
+                Actualiser
+              </button>
+            </div>
+          </div>
+
+          <div *ngIf="loadingAffectations" class="py-4 text-center text-greyLight text-sm">
+            Chargement des affectations...
+          </div>
+
+          <div *ngIf="!loadingAffectations && affectations.length === 0" class="py-8 text-center text-greyLight/70 text-sm">
+            Aucun militaire affecté à ce poste pour le moment.
+          </div>
+
+          <div *ngIf="!loadingAffectations && affectations.length > 0" class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-primaryDark/50">
+                  <th class="text-left py-2 px-3 text-greyLight font-medium">Photo</th>
+                  <th class="text-left py-2 px-3 text-greyLight font-medium">Matricule</th>
+                  <th class="text-left py-2 px-3 text-greyLight font-medium">Nom</th>
+                  <th class="text-left py-2 px-3 text-greyLight font-medium">Grade</th>
+                  <th class="text-left py-2 px-3 text-greyLight font-medium">Date début</th>
+                  <th class="text-left py-2 px-3 text-greyLight font-medium">Date fin</th>
+                  <th class="text-left py-2 px-3 text-greyLight font-medium">Statut</th>
+                  <th class="text-left py-2 px-3 text-greyLight font-medium">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  *ngFor="let aff of affectations"
+                  class="border-b border-primaryDark/30 hover:bg-navy/50 transition-colors"
+                >
+                  <td class="py-2 px-3">
+                    <div class="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold text-xs">
+                      {{ aff.militaireNom?.charAt(0) || '' }}{{ aff.militairePrenom?.charAt(0) || '' }}
+                    </div>
+                  </td>
+                  <td class="py-2 px-3 text-greyExtraLight font-medium">{{ aff.militaireMatricule }}</td>
+                  <td class="py-2 px-3 text-greyExtraLight">{{ aff.militaireNom }} {{ aff.militairePrenom }}</td>
+                  <td class="py-2 px-3 text-greyLight">{{ aff.militaireGrade || '-' }}</td>
+                  <td class="py-2 px-3 text-greyLight">{{ aff.dateDebut | date:'dd/MM/yyyy' }}</td>
+                  <td class="py-2 px-3 text-greyLight">{{ aff.dateFin ? (aff.dateFin | date:'dd/MM/yyyy') : '-' }}</td>
+                  <td class="py-2 px-3">
+                    <span
+                      class="px-2 py-0.5 rounded text-xs font-medium"
+                      [ngClass]="{
+                        'bg-[#3BB143]/20 text-[#3BB143]': aff.statutAffectation === 'en cours',
+                        'bg-gray-500/20 text-gray-300': aff.statutAffectation === 'terminée',
+                        'bg-[#F0AD4E]/20 text-[#F0AD4E]': aff.statutAffectation === 'suspendue'
+                      }"
+                    >
+                      {{ aff.statutAffectation }}
+                    </span>
+                  </td>
+                  <td class="py-2 px-3">
+                    <button
+                      *ngIf="aff.statutAffectation === 'en cours'"
+                      type="button"
+                      (click)="cloturerAffectation(aff.id)"
+                      class="px-2 py-1 rounded text-xs text-white bg-gray-600 hover:bg-gray-700"
+                      title="Clôturer l'affectation"
+                    >
+                      Clôturer
+                    </button>
+                    <span *ngIf="aff.statutAffectation !== 'en cours'" class="text-greyLight text-xs">-</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Modal pour affecter un militaire -->
+        <div
+          *ngIf="showAffecterModal"
+          class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+          (click)="fermerModalAffectation()"
+        >
+          <div
+            class="bg-navyLight rounded-xl border border-primaryDark/50 shadow-xl p-6 max-w-md w-full mx-4"
+            (click)="$event.stopPropagation()"
+          >
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-semibold text-greyExtraLight">Affecter un militaire</h3>
+              <button
+                type="button"
+                (click)="fermerModalAffectation()"
+                class="text-greyLight hover:text-greyExtraLight"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="space-y-4">
+              <div>
+                <label class="block text-xs text-greyLight mb-1">Militaire <span class="text-[#D9534F]">*</span></label>
+                <select
+                  *ngIf="isMilitairesDisponiblesValid"
+                  [(ngModel)]="nouvelleAffectation.militaireId"
+                  [ngModelOptions]="{standalone: true}"
+                  [disabled]="!militairesDisponibles || militairesDisponibles.length === 0"
+                  class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+                  autocomplete="off"
+                  data-autofill="false"
+                >
+                  <option [value]="null">Sélectionner un militaire</option>
+                  <option *ngFor="let mil of militairesDisponibles" [value]="mil.id">
+                    {{ mil.matricule }} - {{ mil.nom }} {{ mil.prenom }} ({{ mil.grade || 'N/A' }})
+                  </option>
+                </select>
+                <div *ngIf="!isMilitairesDisponiblesValid" class="w-full px-3 py-2 rounded-md bg-navy/50 text-greyLight border border-primaryDark/50">
+                  Chargement des militaires...
+                </div>
+                <p class="text-xs text-greyLight/70 mt-1" *ngIf="!militairesDisponibles || militairesDisponibles.length === 0">
+                  Aucun militaire disponible (tous sont déjà affectés ou inactifs)
+                </p>
+              </div>
+
+              <div>
+                <label class="block text-xs text-greyLight mb-1">Date de début <span class="text-[#D9534F]">*</span></label>
+                <input
+                  type="date"
+                  [(ngModel)]="nouvelleAffectation.dateDebut"
+                  [ngModelOptions]="{standalone: true}"
+                  class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+              </div>
+
+              <div>
+                <label class="block text-xs text-greyLight mb-1">Statut d'affectation</label>
+                <select
+                  [(ngModel)]="nouvelleAffectation.statutAffectation"
+                  [ngModelOptions]="{standalone: true}"
+                  class="w-full px-3 py-2 rounded-md bg-navy text-greyExtraLight border border-primaryDark/50 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-sm"
+                >
+                  <option value="en cours">En cours</option>
+                  <option value="suspendue">Suspendue</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex justify-end gap-2 mt-6">
+              <button
+                type="button"
+                (click)="fermerModalAffectation()"
+                class="px-4 py-2 rounded-md text-sm text-greyExtraLight bg-navy hover:bg-navy/80"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                (click)="affecterMilitaire()"
+                [disabled]="!nouvelleAffectation.militaireId || loadingAffectations"
+                class="px-4 py-2 rounded-md text-sm text-white bg-[#3BB143] hover:bg-[#3BB143]/80 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Affecter
+              </button>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+    </div>
+  </main>
+
+  <!-- Modal de confirmation de suppression de garde -->
+  <div
+    *ngIf="showDeleteGardeModal()"
+    class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+    (click)="cancelDeleteGarde()"
+  >
+    <div
+      class="bg-navyLight rounded-xl border border-primaryDark/50 shadow-xl p-6 max-w-md w-full mx-4"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold text-greyExtraLight">Confirmer la suppression</h3>
+        <button
+          type="button"
+          (click)="cancelDeleteGarde()"
+          class="text-greyLight hover:text-greyExtraLight transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div class="bg-[#D9534F]/10 border border-[#D9534F]/30 rounded-lg p-4">
+          <div class="flex items-start gap-3">
+            <svg class="w-6 h-6 text-[#D9534F] flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <div class="flex-1">
+              <p class="text-sm font-medium text-greyExtraLight mb-2">
+                Êtes-vous sûr de vouloir supprimer cette garde ?
+              </p>
+              <p class="text-xs text-greyLight/80 mb-3">
+                La suppression sera effective lors de l'enregistrement du formulaire.
+              </p>
+              <div *ngIf="gardeToDelete" class="bg-navy/50 rounded p-3 border border-primaryDark/30">
+                <p class="text-xs text-greyLight mb-1">
+                  <span class="font-medium text-greyExtraLight">Poste :</span> {{ gardeToDelete.posteNom }}
+                </p>
+                <p class="text-xs text-greyLight mb-1">
+                  <span class="font-medium text-greyExtraLight">Date :</span> {{ formatDate(gardeToDelete.dateGarde) }}
+                </p>
+                <p class="text-xs text-greyLight">
+                  <span class="font-medium text-greyExtraLight">Heures :</span> {{ gardeToDelete.heureDebut.substring(0, 5) }} - {{ gardeToDelete.heureFin.substring(0, 5) }}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-3 mt-6">
+        <button
+          type="button"
+          (click)="cancelDeleteGarde()"
+          class="px-4 py-2 rounded-md text-sm text-greyExtraLight bg-navy hover:bg-navy/80 transition-colors"
+        >
+          Annuler
+        </button>
+        <button
+          type="button"
+          (click)="confirmDeleteGarde()"
+          class="px-4 py-2 rounded-md text-sm text-white bg-[#D9534F] hover:bg-[#D9534F]/80 transition-colors"
+        >
+          Confirmer la suppression
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
